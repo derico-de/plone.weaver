@@ -1,0 +1,9 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope"
+    xmlns:plone="http://namespaces.plone.org/plone">
+
+  <include package="plone.weaver" file="meta.zcml" />
+  <plone:weave file="shop.xml" />
+  <plone:weave file="theme.xml" />
+
+</configure>

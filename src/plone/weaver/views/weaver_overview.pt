@@ -1,27 +1,66 @@
+<!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:tal="http://xml.zope.org/namespaces/tal"
-      xmlns:metal="http://xml.zope.org/namespaces/metal"
       xmlns:i18n="http://xml.zope.org/namespaces/i18n"
-      lang="en"
-      metal:use-macro="context/main_template/macros/master"
-      i18n_domain="plone.weaver">
+      tal:attributes="lang request/LANGUAGE|string:en"
+      i18n:domain="plone.weaver">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title i18n:translate="">Patched templates</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 75rem; padding: 0 1rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #ccc; padding: .4rem .8rem .4rem 0; text-align: left; vertical-align: top; }
+    h2, td { overflow-wrap: anywhere; }
+    h2 { font-size: 1.1rem; margin-top: 2rem; }
+    pre { background: #f5f5f5; overflow-x: auto; padding: 1rem; }
+    pre span { color: #595959; display: inline-block; margin-right: 1rem; min-width: 2.5rem; text-align: right; user-select: none; }
+  </style>
+</head>
+<body tal:define="templates python:list(view.templates());
+                  woven python:view.woven()">
+  <main>
+    <h1 i18n:translate="">Patched templates</h1>
+    <p tal:condition="not:templates" i18n:translate="">No add-on patches a template.</p>
 
-  <body>
-    <metal:title fill-slot="content-title">
-      <h1 class="documentFirstHeading" tal:content="structure context/@@title">
-        Title
-      </h1>
-    </metal:title>
-
-    <metal:description fill-slot="content-description">
-      <p class="documentDescription" tal:content="structure context/@@description">
-        Description
+    <section tal:repeat="template templates">
+      <h2>${template/path}</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" i18n:translate="">Patch</th>
+            <th scope="col" i18n:translate="">Browser layer</th>
+            <th scope="col" i18n:translate="">File</th>
+            <th scope="col" i18n:translate="">Active on this site</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr tal:repeat="patch template/patches">
+            <td>${patch/id}</td>
+            <td>
+              <tal:layer condition="patch/layer">${patch/layer}</tal:layer>
+              <tal:all condition="not:patch/layer" i18n:translate="">every site</tal:all>
+            </td>
+            <td>${patch/file}</td>
+            <td>
+              <tal:yes condition="patch/active" i18n:translate="">yes</tal:yes>
+              <tal:no condition="not:patch/active" i18n:translate="">no</tal:no>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <a href="${template/source_url}" i18n:translate="">Show the woven source</a>
       </p>
-    </metal:description>
+    </section>
 
-    <metal:content-core fill-slot="content-core">
-      <h2>WeaverOverview</h2>
-      <p>Shows the patched templates and their woven source</p>
-    </metal:content-core>
-  </body>
+    <section id="source" tal:condition="woven">
+      <h2><span i18n:translate="">Woven source</span>: ${woven/path}</h2>
+      <p role="alert" tal:condition="woven/error">${woven/error}</p>
+      <pre tal:condition="woven/lines"><tal:line repeat="line woven/lines"><span>${python:line[0]}</span>${python:line[1]}
+</tal:line></pre>
+    </section>
+  </main>
+</body>
 </html>

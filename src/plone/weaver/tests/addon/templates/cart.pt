@@ -1,0 +1,5 @@
+<div id="cart" class="cart" tal:define="total python:40 + 2">
+  <ul data-id="lines"><li tal:repeat="x python:(1, 2)" data-id="line">${x}</li></ul>
+  <input name="q" type="text"><br/>
+  <metal:slot define-slot="extra" />
+</div>

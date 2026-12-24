@@ -8,8 +8,7 @@
       for="Products.CMFPlone.interfaces.IPloneSiteRoot"
       class=".weaver_overview.WeaverOverview"
       template="weaver_overview.pt"
-      permission="zope2.View"
-      layer="plone.weaver.interfaces.IPloneWeaverLayer"
+      permission="cmf.ManagePortal"
       />
 
 </configure>

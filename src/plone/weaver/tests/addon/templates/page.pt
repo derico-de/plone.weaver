@@ -1,0 +1,6 @@
+<html metal:use-macro="context/@@main_template/macros/master">
+  <body>
+    <metal:teaser fill-slot="teaser"><p id="my-teaser">Filled teaser</p></metal:teaser>
+    <metal:content fill-slot="content-core"><p id="my-content">Content</p></metal:content>
+  </body>
+</html>

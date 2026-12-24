@@ -1,0 +1,61 @@
+<templates>
+
+  <template id="shop.basket" inherit="Products.CMFPlone:main_template" layer=".interfaces.IShopLayer">
+    <xpath expr="//div[@id='portal-header']" position="inside">
+      <div id="basket">${portal_url}/basket</div>
+    </xpath>
+  </template>
+
+  <template id="shop.logo" inherit="plone.app.layout:viewlets/logo.pt" layer=".interfaces.IShopLayer">
+    <xpath expr="//a[@id='portal-logo']/img" position="attributes">
+      <attribute name="class" add="shop-logo" />
+      <attribute name="tal:attributes" add="data-manager view/manager/__name__" separator="; " />
+    </xpath>
+    <xpath expr="//a[@id='portal-logo']" position="after"><span id="shop-name">${view/logo_title}</span></xpath>
+  </template>
+
+  <template id="shop.keywords" inherit="plone.app.layout:viewlets/keywords.pt" layer=".interfaces.IShopLayer">
+    <xpath expr="//section[@id='section-category']/div" position="inside">
+      <p id="shop-keywords">${python:len(categories)} keywords</p>
+    </xpath>
+  </template>
+
+  <template id="shop.breadcrumbs" inherit="plone.app.layout:viewlets/path_bar.pt" layer=".interfaces.IShopLayer">
+    <xpath expr="//tal:loop/li[hasclass('active')]" position="inside"> (${python:len(breadcrumbs)} deep)</xpath>
+  </template>
+
+  <template id="shop.listing" inherit="plone.app.contenttypes:listing" layer=".interfaces.IShopLayer">
+    <xpath expr="//tal:listing" position="before">
+      <p class="shop-count">${python:len(batch)} products</p>
+    </xpath>
+    <xpath expr="//metal:block[@metal:define-macro='document_byline']" position="inside">
+      <span class="shop-price">Price of ${item_title}</span>
+    </xpath>
+    <xpath expr="//metal:block[@metal:define-slot='entry']/article" position="attributes">
+      <attribute name="class" add="shop-entry" />
+    </xpath>
+  </template>
+
+  <template id="shop.summary" inherit="plone.app.contenttypes:listing_summary" layer=".interfaces.IShopLayer">
+    <xpath expr="//h2[@metal:define-macro='listitem']" position="after">
+      <span class="shop-summary">Summary of ${item_title}</span>
+    </xpath>
+  </template>
+
+  <template id="shop.tabular" inherit="plone.app.contenttypes:listing_tabular" layer=".interfaces.IShopLayer">
+    <xpath expr="//tr[@metal:define-macro='listitem']" position="inside">
+      <td class="shop-cell">Cell of ${item_title}</td>
+    </xpath>
+  </template>
+
+  <template id="shop.batching" inherit="plone.batching:batch_macros" layer=".interfaces.IShopLayer">
+    <xpath expr="//*[@metal:define-macro='navigation']" position="inside">
+      <p class="shop-batch" tal:condition="batch">Page ${batch/pagenumber}</p>
+    </xpath>
+  </template>
+
+  <template id="shop.text-widget" inherit="plone.app.z3cform:templates/text_input.pt" layer=".interfaces.IShopLayer">
+    <xpath expr="(//input)[1]" position="after"><small class="shop-hint">Hint for ${view/name}</small></xpath>
+  </template>
+
+</templates>

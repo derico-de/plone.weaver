@@ -1,4 +1,5 @@
 """Invoke tasks for plone.weaver."""
+
 from invoke import task
 
 
@@ -38,11 +39,7 @@ def test(c, verbose=False):
 @task
 def create_instance(c, name="instance", port=8080):
     """Create a new Zope instance using the zope_instance template."""
-    cmd = (
-        f"copier copy --trust --defaults "
-        f"--data instance_name={name} "
-        f"--data port={port} "
-    )
+    cmd = f"copier copy --trust --defaults --data instance_name={name} --data port={port} "
     cmd += "~/.copier-templates/plone-copier-templates/zope_instance ."
     c.run(cmd)
 
@@ -76,11 +73,7 @@ def reconfigure(c, target="instance", name="instance"):
         return
     config = RECONFIGURE_TARGETS[target]
     answers_file = config["answers_file"].format(name=name)
-    cmd = (
-        f"copier recopy --trust --overwrite "
-        f"-a {answers_file} "
-        f"{config['template']} ."
-    )
+    cmd = f"copier recopy --trust --overwrite -a {answers_file} {config['template']} ."
     c.run(cmd, pty=True)
 
 
@@ -90,28 +83,26 @@ def create_site(c, site_id="Plone", instance="instance"):
     import os
     import tempfile
 
-    project_title = 'Plone Weaver'
-    project_description = 'Patch Plone page templates from add-ons, with XPath instead of copies'
-    script = '''\
+    script = """
 from Testing.makerequest import makerequest
 import transaction
 app = makerequest(app)
 from plone.distribution.api import site as site_api
 site_api.create(
     app,
-    'classic',
+    "classic",
     {
-        "site_id": %r,
-        "title": %r,
-        "description": %r,
+        "site_id": "SITE_ID",
+        "title": "Plone Weaver",
+        "description": "Patch Plone page templates from add-ons, with XPath instead of copies",
         "default_language": "en",
         "portal_timezone": "UTC",
         "setup_content": False,
     },
 )
 transaction.commit()
-print("Created site:", %r)
-''' % (site_id, project_title, project_description, site_id)
+print("Created site: SITE_ID")
+""".replace("SITE_ID", site_id)
     with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
         f.write(script)
         script_path = f.name

@@ -1,0 +1,7 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope">
+
+  <!-- Replaces the engine Products.PageTemplates registers. -->
+  <utility component=".engine.WeavingProgram" />
+
+</configure>

@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: plone.weaver\n"
-"POT-Creation-Date: 2026-12-24\n"
+"POT-Creation-Date: 2026-12-24 20:13+0000\n"
 "PO-Revision-Date: 2026-12-24\n"
 "Last-Translator: Maik Derstappen <md@derico.de>\n"
 "Language-Team: Plone <dev@plone.org>\n"
@@ -13,3 +13,47 @@ msgstr ""
 "Language-Name: English\n"
 "Preferred-Encodings: utf-8 latin1\n"
 "Domain: plone.weaver\n"
+
+#: ../views/weaver_overview.pt:35
+msgid "Active on this site"
+msgstr ""
+
+#: ../views/weaver_overview.pt:33
+msgid "Browser layer"
+msgstr ""
+
+#: ../views/weaver_overview.pt:34
+msgid "File"
+msgstr ""
+
+#: ../views/weaver_overview.pt:25
+msgid "No add-on patches a template."
+msgstr ""
+
+#: ../views/weaver_overview.pt:32
+msgid "Patch"
+msgstr ""
+
+#: ../views/weaver_overview.pt:10
+msgid "Patched templates"
+msgstr ""
+
+#: ../views/weaver_overview.pt:54
+msgid "Show the woven source"
+msgstr ""
+
+#: ../views/weaver_overview.pt:59
+msgid "Woven source"
+msgstr ""
+
+#: ../views/weaver_overview.pt:43
+msgid "every site"
+msgstr ""
+
+#: ../views/weaver_overview.pt:48
+msgid "no"
+msgstr ""
+
+#: ../views/weaver_overview.pt:47
+msgid "yes"
+msgstr ""

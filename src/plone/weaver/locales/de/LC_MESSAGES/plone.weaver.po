@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: plone.weaver\n"
+"POT-Creation-Date: 2026-12-24 20:13+0000\n"
+"PO-Revision-Date: 2026-12-24\n"
+"Last-Translator: Maik Derstappen <md@derico.de>\n"
+"Language-Team: Plone <dev@plone.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Language-Code: de\n"
+"Language-Name: Deutsch\n"
+"Preferred-Encodings: utf-8 latin1\n"
+"Domain: plone.weaver\n"
+
+#: ../views/weaver_overview.pt:35
+msgid "Active on this site"
+msgstr "Auf dieser Website aktiv"
+
+#: ../views/weaver_overview.pt:33
+msgid "Browser layer"
+msgstr "Browser-Layer"
+
+#: ../views/weaver_overview.pt:34
+msgid "File"
+msgstr "Datei"
+
+#: ../views/weaver_overview.pt:25
+msgid "No add-on patches a template."
+msgstr "Kein Add-on passt ein Template an."
+
+#: ../views/weaver_overview.pt:32
+msgid "Patch"
+msgstr "Patch"
+
+#: ../views/weaver_overview.pt:10
+msgid "Patched templates"
+msgstr "Angepasste Templates"
+
+#: ../views/weaver_overview.pt:54
+msgid "Show the woven source"
+msgstr "Zusammengesetzten Quelltext anzeigen"
+
+#: ../views/weaver_overview.pt:59
+msgid "Woven source"
+msgstr "Zusammengesetzter Quelltext"
+
+#: ../views/weaver_overview.pt:43
+msgid "every site"
+msgstr "jede Website"
+
+#: ../views/weaver_overview.pt:48
+msgid "no"
+msgstr "nein"
+
+#: ../views/weaver_overview.pt:47
+msgid "yes"
+msgstr "ja"

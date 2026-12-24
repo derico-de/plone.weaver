@@ -1,0 +1,24 @@
+<templates>
+
+  <!-- Applies after shop.basket although "layout" sorts before "shop". -->
+  <template id="layout.basket" inherit="Products.CMFPlone:main_template"
+            layer=".interfaces.IThemeLayer" depends="shop.basket">
+    <xpath expr="//div[@id='basket']" position="attributes">
+      <attribute name="class">themed</attribute>
+    </xpath>
+  </template>
+
+  <template id="theme.main" inherit="Products.CMFPlone:main_template" layer=".interfaces.IThemeLayer">
+    <xpath expr="//div[@id='content-core']" position="before">
+      <metal:teaser define-slot="teaser"><p id="teaser">Default teaser</p></metal:teaser>
+    </xpath>
+    <xpath expr="//footer[@id='portal-footer-wrapper']" position="replace">
+      <footer id="theme-footer">Footer</footer>
+    </xpath>
+  </template>
+
+  <template id="theme.broken" inherit="Products.CMFPlone:main_template" layer=".interfaces.IBrokenLayer">
+    <xpath expr="//header[@id='portal-top']" position="inside"><p>${python:1 / 0}</p></xpath>
+  </template>
+
+</templates>
