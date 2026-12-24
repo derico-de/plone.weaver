@@ -4,6 +4,7 @@ Functions take the ``names`` of a template: the path and file name of a template
 file, or the id of a derived template.
 """
 
+from functools import lru_cache
 from os.path import basename
 from os.path import isabs
 from os.path import realpath
@@ -142,6 +143,11 @@ def cook_woven(template, text, patches, engine, content_type):
     return Program.cook(f"{template} (woven)", weave(text, patches), engine, content_type)
 
 
+# For templates that Plone reads again in every request, such as prefs_main_template.
+# The startup check calls cook_woven, because it makes its programs strict.
+cook_woven_cached = lru_cache(maxsize=256)(cook_woven)
+
+
 @provider(IPageTemplateEngine)
 class WeavingProgram(Program):
     """Renders the variant of a template that fits the current request.
@@ -167,7 +173,7 @@ class WeavingProgram(Program):
         if not patches:
             return None
         if patches not in self.variants:
-            self.variants[patches] = cook_woven(
+            self.variants[patches] = cook_woven_cached(
                 self.names[0], self.template.body, patches, *self.cook_arguments
             )
         return self.variants[patches]
