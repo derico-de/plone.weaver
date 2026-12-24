@@ -1,0 +1,3 @@
+<a id="portal-logo" class="from-jbot"
+   tal:attributes="href view/navigation_root_url">
+  <img alt="" tal:attributes="src view/img_src" /></a>

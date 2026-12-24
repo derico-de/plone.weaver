@@ -1,0 +1,23 @@
+<templates>
+
+  <template id="shop.cards" mode="primary" inherit="plone.app.contenttypes:listing">
+    <xpath expr="//metal:block[@metal:define-slot='entry']/article" position="replace">
+      <div class="card">Card ${item_title}</div>
+    </xpath>
+  </template>
+
+  <template id="shop.big-cards" mode="primary" inherit="shop.cards">
+    <xpath expr="//div[hasclass('card')]" position="attributes">
+      <attribute name="class" add="big" />
+    </xpath>
+  </template>
+
+  <template id="theme.cards" inherit="shop.cards" layer=".interfaces.IThemeLayer">
+    <xpath expr="//div[hasclass('card')]" position="inside"><i>themed</i></xpath>
+  </template>
+
+  <template id="shop.small-logo" mode="primary" inherit="plone.app.layout:viewlets/logo.pt">
+    <xpath expr="//a" position="attributes"><attribute name="id">small-logo</attribute></xpath>
+  </template>
+
+</templates>

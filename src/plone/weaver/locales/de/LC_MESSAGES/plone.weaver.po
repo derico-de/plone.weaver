@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: plone.weaver\n"
-"POT-Creation-Date: 2026-12-24 20:13+0000\n"
+"POT-Creation-Date: 2026-12-24 20:32+0000\n"
 "PO-Revision-Date: 2026-12-24\n"
 "Last-Translator: Maik Derstappen <md@derico.de>\n"
 "Language-Team: Plone <dev@plone.org>\n"
@@ -14,15 +14,19 @@ msgstr ""
 "Preferred-Encodings: utf-8 latin1\n"
 "Domain: plone.weaver\n"
 
-#: ../views/weaver_overview.pt:35
+#: ../views/weaver_overview.pt:37
 msgid "Active on this site"
 msgstr "Auf dieser Website aktiv"
 
-#: ../views/weaver_overview.pt:33
+#: ../views/weaver_overview.pt:35
 msgid "Browser layer"
 msgstr "Browser-Layer"
 
-#: ../views/weaver_overview.pt:34
+#: ../views/weaver_overview.pt:29
+msgid "Derived from"
+msgstr "Abgeleitet von"
+
+#: ../views/weaver_overview.pt:36
 msgid "File"
 msgstr "Datei"
 
@@ -30,7 +34,7 @@ msgstr "Datei"
 msgid "No add-on patches a template."
 msgstr "Kein Add-on passt ein Template an."
 
-#: ../views/weaver_overview.pt:32
+#: ../views/weaver_overview.pt:34
 msgid "Patch"
 msgstr "Patch"
 
@@ -38,22 +42,26 @@ msgstr "Patch"
 msgid "Patched templates"
 msgstr "Angepasste Templates"
 
-#: ../views/weaver_overview.pt:54
+#: ../views/weaver_overview.pt:30
+msgid "Replaced on this site by z3c.jbot with"
+msgstr "Auf dieser Website durch z3c.jbot ersetzt mit"
+
+#: ../views/weaver_overview.pt:56
 msgid "Show the woven source"
 msgstr "Zusammengesetzten Quelltext anzeigen"
 
-#: ../views/weaver_overview.pt:59
+#: ../views/weaver_overview.pt:61
 msgid "Woven source"
 msgstr "Zusammengesetzter Quelltext"
 
-#: ../views/weaver_overview.pt:43
+#: ../views/weaver_overview.pt:45
 msgid "every site"
 msgstr "jede Website"
 
-#: ../views/weaver_overview.pt:48
+#: ../views/weaver_overview.pt:50
 msgid "no"
 msgstr "nein"
 
-#: ../views/weaver_overview.pt:47
+#: ../views/weaver_overview.pt:49
 msgid "yes"
 msgstr "ja"

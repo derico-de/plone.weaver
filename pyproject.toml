@@ -23,10 +23,9 @@ classifiers = [
 keywords = ["Plone", "CMS"]
 
 dependencies = [
-    "Plone>=6.2",
+    "Products.CMFPlone>=6.2",
     "Chameleon",
     "lxml",
-    "setuptools<81",
     "plone.classicui",
     "Paste",
     "plone.app.caching",
@@ -40,6 +39,7 @@ test = [
     "pytest-plone>=0.5.0",
     "plone.app.testing",
     "plone.testing",
+    "z3c.jbot",
 ]
 
 [project.urls]
@@ -127,4 +127,4 @@ preview = true
 constraint-dependencies = ["Products.CMFPlone==6.2.4"]
 
 [dependency-groups]
-dev = ["invoke", "watchdog"]
+dev = ["invoke", "watchdog", "Plone>=6.2"]

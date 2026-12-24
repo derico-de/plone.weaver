@@ -1,9 +1,37 @@
 <configure
     xmlns="http://namespaces.zope.org/zope"
+    xmlns:browser="http://namespaces.zope.org/browser"
     xmlns:plone="http://namespaces.plone.org/plone">
 
   <include package="plone.weaver" file="meta.zcml" />
   <plone:weave file="shop.xml" />
   <plone:weave file="theme.xml" />
+  <plone:weave file="derived.xml" />
+
+  <browser:page
+      name="cards_view"
+      for="plone.dexterity.interfaces.IDexterityContainer"
+      class=".views.CardsView"
+      permission="zope2.View"
+      />
+  <browser:page
+      name="big_cards_view"
+      for="plone.dexterity.interfaces.IDexterityContainer"
+      class=".views.BigCardsView"
+      permission="zope2.View"
+      />
+  <browser:page
+      name="teaser_view"
+      for="plone.dexterity.interfaces.IDexterityContainer"
+      template="templates/teaser.pt"
+      permission="zope2.View"
+      />
+
+  <browser:viewlet
+      name="shop.small-logo"
+      manager="plone.app.layout.viewlets.interfaces.IPortalFooter"
+      class=".views.SmallLogoViewlet"
+      permission="zope2.View"
+      />
 
 </configure>
