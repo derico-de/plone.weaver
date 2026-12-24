@@ -17,7 +17,7 @@ from plone.weaver.metaconfigure import resolve_template
 from plone.weaver.tests.addon.interfaces import IShopLayer
 
 
-MAIN_TEMPLATE = resolve_template("Products.CMFPlone:main_template")
+MAIN_TEMPLATE, _override = resolve_template("Products.CMFPlone:main_template")
 
 
 @pytest.fixture

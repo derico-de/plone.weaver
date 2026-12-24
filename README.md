@@ -15,6 +15,8 @@ The idea comes from template inheritance in Odoo's QWeb.
   Zope process get different variants of a template.
 - **Same variables.** A patch is part of the template. It uses the variables
   defined there, also inside a `tal:repeat`.
+- **New templates from existing ones.** An add-on can derive its own template
+  from a stock one and ship only the differences.
 - **Mistakes show at startup.** Plone does not start when a patch no longer
   finds its element, or contains an invalid expression. The message names the
   patch, its file and the anchors the template has.
@@ -79,6 +81,7 @@ The file has one `<template>` element per patch:
 | `inherit` | The template: `package:name`, or `package:path/to/name.pt` when the name exists more than once in the package |
 | `layer` | Optional browser layer. Without it, the patch applies to every site |
 | `depends` | Optional ids of patches for the same template that have to be applied before this one |
+| `mode` | `extension` changes the template, this is the default. `primary` derives a new one, see [Deriving a template](#deriving-a-template) |
 
 Restart Plone after changing the file.
 
@@ -124,6 +127,45 @@ patch is not active, the patches that depend on it are not active either.
 To change a patch of another add-on, register one with the same id in your
 `overrides.zcml`.
 
+## Deriving a template
+
+With `mode="primary"`, a patch leaves the original alone and defines a new
+template under its `id`:
+
+```xml
+<templates>
+
+  <template id="my.shop.cards" mode="primary" inherit="plone.app.contenttypes:listing">
+    <xpath expr="//metal:block[@metal:define-slot='entry']/article" position="replace">
+      <div class="card">${item_title}</div>
+    </xpath>
+  </template>
+
+</templates>
+```
+
+Use it in a view or a viewlet like a `ViewPageTemplateFile`:
+
+```python
+from plone.app.contenttypes.browser.folder import FolderView
+from plone.weaver.template import DerivedTemplate
+
+
+class CardsView(FolderView):
+    index = DerivedTemplate("my.shop.cards")
+
+    def __call__(self):
+        return self.index()
+```
+
+Other patches name it by its id, as in `inherit="my.shop.cards"`. They can
+change it, or derive another template from it.
+
+A derived template starts with everything that applies to the original on that
+site: a patch for the listing also shows up in `my.shop.cards`. If it should
+not, the derived template has to replace that part. `layer` and `depends` are
+not allowed, since the view decides where the template is used.
+
 ## Viewlets, macros and listing views
 
 **Viewlets** are patched through their template, for example
@@ -144,6 +186,16 @@ the `<article>` there shows in the listing view only.
 The tabular view and the album view have a template of their own and need their
 own patches.
 
+## Together with z3c.jbot
+
+Where `z3c.jbot` replaces a template, the patches apply to the replacement. An
+override of the listing in your theme and a patch from an add-on work at the
+same time, and derived templates start from the override.
+
+The override has to contain the elements that the patches look for. Plone logs
+a warning at startup when it does not, and the template fails on sites where
+the override and the patch are both active.
+
 ## Limits
 
 - Markup that Plone builds in Python is out of reach, such as the items of the
@@ -152,8 +204,6 @@ own patches.
   not apply to it.
 - Diazo rules see the patched page. Replacing an element that a rule selects
   affects the theme.
-- A patch for a template does not apply to the file that `z3c.jbot` puts in its
-  place.
 - Two add-ons can contradict each other, for example when both replace the same
   element. Plone logs a warning at startup, and the template fails on a site
   where both are active.
@@ -161,7 +211,8 @@ own patches.
 ## Finding errors
 
 `@@weaver-overview` shows for each template which patches are active on the
-site, and the resulting source with line numbers. Error messages that name a
+site, whether `z3c.jbot` replaces the template there, and the resulting source
+with line numbers. Error messages that name a
 file like `main_template.pt (woven)` refer to these line numbers.
 
 ## Development

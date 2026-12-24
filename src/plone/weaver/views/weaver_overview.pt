@@ -25,7 +25,9 @@
     <p tal:condition="not:templates" i18n:translate="">No add-on patches a template.</p>
 
     <section tal:repeat="template templates">
-      <h2>${template/path}</h2>
+      <h2>${template/name}</h2>
+      <p tal:condition="template/derived_from"><span i18n:translate="">Derived from</span> ${template/derived_from}</p>
+      <p tal:condition="template/override"><span i18n:translate="">Replaced on this site by z3c.jbot with</span> ${template/override}</p>
       <table>
         <thead>
           <tr>
@@ -56,7 +58,7 @@
     </section>
 
     <section id="source" tal:condition="woven">
-      <h2><span i18n:translate="">Woven source</span>: ${woven/path}</h2>
+      <h2><span i18n:translate="">Woven source</span>: ${woven/name}</h2>
       <p role="alert" tal:condition="woven/error">${woven/error}</p>
       <pre tal:condition="woven/lines"><tal:line repeat="line woven/lines"><span>${python:line[0]}</span>${python:line[1]}
 </tal:line></pre>

@@ -18,6 +18,7 @@ from plone.weaver.markup import VOID_ELEMENTS
 
 
 POSITIONS = ("before", "after", "inside", "replace", "attributes")
+MODES = ("extension", "primary")
 PATCH_ID = re.compile(r"\w+(?:[.-]\w+)*")
 
 
@@ -107,7 +108,9 @@ class Patch:
     """See ``IPatch``."""
 
     id: str
+    mode: str
     template: str
+    override_name: str
     layer: object
     depends: tuple
     operations: tuple
@@ -152,17 +155,27 @@ def read_weave_file(path, resolve_layer, resolve_template):
 
 
 def _read_patch(element, text, path, resolve_layer, resolve_template):
-    attributes = _attributes(element, required=("id", "inherit"), optional=("layer", "depends"))
+    attributes = _attributes(
+        element, required=("id", "inherit"), optional=("mode", "layer", "depends")
+    )
     patch_id = attributes["id"]
     if not PATCH_ID.fullmatch(patch_id):
         raise WeaveError(f"{patch_id!r} is not a dotted name")
     try:
+        mode = attributes["mode"] or "extension"
+        if mode not in MODES:
+            raise WeaveError(f"mode {mode!r} is not one of {', '.join(MODES)}")
+        if mode == "primary" and (attributes["layer"] or attributes["depends"]):
+            raise WeaveError("layer and depends have no meaning with mode primary")
         operations = tuple(_read_operation(child, text) for child in _children(element, "xpath"))
         if not operations:
             raise WeaveError("there is no <xpath> element")
+        template, override_name = resolve_template(attributes["inherit"])
         return Patch(
             id=patch_id,
-            template=resolve_template(attributes["inherit"]),
+            mode=mode,
+            template=template,
+            override_name=override_name,
             layer=resolve_layer(attributes["layer"]) if attributes["layer"] else None,
             depends=tuple(attributes["depends"].split()),
             operations=operations,

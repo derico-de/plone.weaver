@@ -160,6 +160,40 @@ class TestListingViews:
         assert '<p class="shop-batch">Page 1</p>' in html
 
 
+class TestDerivedTemplates:
+    def test_view_renders_the_derived_template(self, portal):
+        html = render(portal.products, "cards_view")
+        assert '<div class="card">Card Chair</div>' in html
+        assert "mb-3 row" not in html
+        assert "portal-footer-wrapper" in html
+
+    def test_original_stays_as_it_is(self, portal):
+        html = render(portal.products, "listing_view")
+        assert 'class="card"' not in html
+        assert "mb-3 row" in html
+
+    def test_patches_of_the_original_flow_in(self, portal, request_):
+        assert "shop-count" not in render(portal.products, "cards_view")
+        alsoProvides(request_, IShopLayer)
+        assert '<p class="shop-count">2 products</p>' in render(portal.products, "cards_view")
+
+    def test_derived_template_can_be_patched(self, portal, theme):
+        html = render(portal.products, "cards_view")
+        assert '<div class="card">Card Chair<i>themed</i></div>' in html
+
+    def test_template_derived_from_a_derived_template(self, portal, theme):
+        html = render(portal.products, "big_cards_view")
+        assert '<div class="card big">Card Chair<i>themed</i></div>' in html
+
+    def test_macros(self, portal):
+        assert '<div class="card">Card Chair</div>' in render(portal.products, "teaser_view")
+
+    def test_viewlet(self, portal):
+        html = render(portal.products, "listing_view")
+        assert html.count('id="small-logo"') == 1
+        assert html.count('id="portal-logo"') == 1
+
+
 def test_form_widget(portal, shop):
     html = render(portal.products.chair, "edit")
     assert '<small class="shop-hint">Hint for form.widgets.IDublinCore.title</small>' in html

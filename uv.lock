@@ -3470,11 +3470,10 @@ dependencies = [
     { name = "chameleon" },
     { name = "lxml" },
     { name = "paste" },
-    { name = "plone" },
     { name = "plone-app-caching" },
     { name = "plone-app-upgrade" },
     { name = "plone-classicui" },
-    { name = "setuptools" },
+    { name = "products-cmfplone" },
 ]
 
 [package.optional-dependencies]
@@ -3484,11 +3483,13 @@ test = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-plone" },
+    { name = "z3c-jbot" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "invoke" },
+    { name = "plone" },
     { name = "watchdog" },
 ]
 
@@ -3497,22 +3498,23 @@ requires-dist = [
     { name = "chameleon" },
     { name = "lxml" },
     { name = "paste" },
-    { name = "plone", specifier = ">=6.2" },
     { name = "plone-app-caching" },
     { name = "plone-app-testing", marker = "extra == 'test'" },
     { name = "plone-app-upgrade" },
     { name = "plone-classicui" },
     { name = "plone-testing", marker = "extra == 'test'" },
+    { name = "products-cmfplone", specifier = ">=6.2" },
     { name = "pytest", marker = "extra == 'test'" },
     { name = "pytest-cov", marker = "extra == 'test'" },
     { name = "pytest-plone", marker = "extra == 'test'", specifier = ">=0.5.0" },
-    { name = "setuptools", specifier = "<81" },
+    { name = "z3c-jbot", marker = "extra == 'test'" },
 ]
 provides-extras = ["test"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "invoke" },
+    { name = "plone", specifier = ">=6.2" },
     { name = "watchdog" },
 ]
 
@@ -5330,6 +5332,22 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/56/50/94772dad8332621994f2675ded47c4e0d90348c8057b4bd69f416df680d0/z3c_formwidget_query-3.0.tar.gz", hash = "sha256:4118820b44989f3c67297f59b49ecdda4cd9c44b2c541c4cccb16f161dad8693", size = 15193, upload-time = "2025-04-14T06:34:39.469Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/82/7d/c134a1d50a4c72f91c93ce863c512a4d5d651f72750235b0722a8e39fa5f/z3c_formwidget_query-3.0-py3-none-any.whl", hash = "sha256:8af0e79234e230d5f569375860bf4ef2a81f40311d1524199da35aba6ccebc2e", size = 15123, upload-time = "2025-04-14T06:34:37.768Z" },
+]
+
+[[package]]
+name = "z3c-jbot"
+version = "3.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "zope-component" },
+    { name = "zope-configuration" },
+    { name = "zope-pagetemplate" },
+    { name = "zope-publisher" },
+    { name = "zope-security" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0e/66/bcec31c69d7af1dc673d704e68cb00122138670c0508f4a73d0d0c3baed1/z3c_jbot-3.2.tar.gz", hash = "sha256:b5727cdc8f58e12d11e786a384b9ad96de01995c5250edd9d55aabb69d0b08df", size = 20944, upload-time = "2026-12-18T14:59:56.586Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/14/11/626396f0c99e01ca18af9697f9aef1167e769058aeae9299cea17a07e23b/z3c_jbot-3.2-py3-none-any.whl", hash = "sha256:41b11145f3ba764dca9b93a8102c1c57a3ece06ee8b0ba4e2d077412836208ab", size = 20155, upload-time = "2026-12-18T14:59:55.137Z" },
 ]
 
 [[package]]

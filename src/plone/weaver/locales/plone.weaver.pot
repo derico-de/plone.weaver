@@ -4,7 +4,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-24 20:13+0000\n"
+"POT-Creation-Date: 2026-12-24 20:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI +ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,15 +17,19 @@ msgstr ""
 "Preferred-Encodings: utf-8 latin1\n"
 "Domain: plone.weaver\n"
 
-#: ../views/weaver_overview.pt:35
+#: ../views/weaver_overview.pt:37
 msgid "Active on this site"
 msgstr ""
 
-#: ../views/weaver_overview.pt:33
+#: ../views/weaver_overview.pt:35
 msgid "Browser layer"
 msgstr ""
 
-#: ../views/weaver_overview.pt:34
+#: ../views/weaver_overview.pt:29
+msgid "Derived from"
+msgstr ""
+
+#: ../views/weaver_overview.pt:36
 msgid "File"
 msgstr ""
 
@@ -33,7 +37,7 @@ msgstr ""
 msgid "No add-on patches a template."
 msgstr ""
 
-#: ../views/weaver_overview.pt:32
+#: ../views/weaver_overview.pt:34
 msgid "Patch"
 msgstr ""
 
@@ -41,22 +45,26 @@ msgstr ""
 msgid "Patched templates"
 msgstr ""
 
-#: ../views/weaver_overview.pt:54
+#: ../views/weaver_overview.pt:30
+msgid "Replaced on this site by z3c.jbot with"
+msgstr ""
+
+#: ../views/weaver_overview.pt:56
 msgid "Show the woven source"
 msgstr ""
 
-#: ../views/weaver_overview.pt:59
+#: ../views/weaver_overview.pt:61
 msgid "Woven source"
 msgstr ""
 
-#: ../views/weaver_overview.pt:43
+#: ../views/weaver_overview.pt:45
 msgid "every site"
 msgstr ""
 
-#: ../views/weaver_overview.pt:48
+#: ../views/weaver_overview.pt:50
 msgid "no"
 msgstr ""
 
-#: ../views/weaver_overview.pt:47
+#: ../views/weaver_overview.pt:49
 msgid "yes"
 msgstr ""

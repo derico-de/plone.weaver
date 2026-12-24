@@ -5,10 +5,14 @@ from urllib.parse import urlencode
 from Products.Five.browser import BrowserView
 
 from plone.weaver.engine import active_patches
-from plone.weaver.engine import patches_for
+from plone.weaver.engine import changed_templates
+from plone.weaver.engine import derivation
+from plone.weaver.engine import extensions
 from plone.weaver.engine import registered_patches
+from plone.weaver.engine import template_file
 from plone.weaver.engine import weave
 from plone.weaver.interfaces import WeaveError
+from plone.weaver.jbot import active_override
 from plone.weaver.patch import read_template
 
 
@@ -19,12 +23,24 @@ class WeaverOverview(BrowserView):
         self.request.response.setHeader("X-Theme-Disabled", "1")
         return self.index()
 
+    def _templates(self):
+        """Return the patched and derived templates with the file each one renders."""
+        files = {}
+        for template, override_name in changed_templates(registered_patches()):
+            if derivation((template,)) or extensions((template,)):
+                override = active_override(override_name, self.request)
+                files[template] = (override or template_file(template), override)
+        return files
+
     def templates(self):
-        for path in sorted({patch.template for patch in registered_patches()}):
-            active = active_patches(path, self.request)
+        for template, (_file, override) in self._templates().items():
+            active = active_patches((template,), self.request)
+            derived = derivation((template,))
             yield {
-                "path": path,
-                "source_url": f"?{urlencode({'template': path})}#source",
+                "name": template,
+                "derived_from": derived.template if derived else "",
+                "override": override,
+                "source_url": f"?{urlencode({'template': template})}#source",
                 "patches": [
                     {
                         "id": patch.id,
@@ -32,17 +48,18 @@ class WeaverOverview(BrowserView):
                         "file": patch.file,
                         "active": patch in active,
                     }
-                    for patch in patches_for(path)
+                    for patch in [*([derived] if derived else []), *extensions((template,))]
                 ],
             }
 
     def woven(self):
         """Return the woven source of the requested template as numbered lines."""
-        path = self.request.form.get("template")
-        if path not in {patch.template for patch in registered_patches()}:
+        template = self.request.form.get("template")
+        if template not in self._templates():
             return None
+        file, _override = self._templates()[template]
         try:
-            text = weave(read_template(path), active_patches(path, self.request))
+            text = weave(read_template(file), active_patches((template,), self.request))
         except WeaveError as error:
-            return {"path": path, "error": str(error), "lines": []}
-        return {"path": path, "error": "", "lines": list(enumerate(text.splitlines(), 1))}
+            return {"name": template, "error": str(error), "lines": []}
+        return {"name": template, "error": "", "lines": list(enumerate(text.splitlines(), 1))}
