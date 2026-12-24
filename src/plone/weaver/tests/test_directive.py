@@ -1,6 +1,7 @@
 import logging
 import re
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from z3c.jbot.manager import DEPRECATED_TEMPLATES_DICT
@@ -24,7 +25,7 @@ AFTER = '<xpath expr="//div[@id=\'cart\']" position="inside"><b>{}</b></xpath>'
 def load(component_registry, tmp_path):
     """Register weave files the way an add-on does, all in one ZCML run."""
 
-    def load(*files, overrides="", zcml=""):
+    def load(*files, overrides="", zcml="", context=None):
         def directive(name, content):
             (tmp_path / name).write_text(content)
             return f'<plone:weave file="{tmp_path / name}" />'
@@ -42,7 +43,7 @@ def load(component_registry, tmp_path):
                 f'<includeOverrides file="{tmp_path / "overrides.zcml"}" />',
             ]
         meta = '<include package="plone.weaver" file="meta.zcml" />'
-        xmlconfig.string(root.format(meta + zcml + "".join(weaves)))
+        return xmlconfig.string(root.format(meta + zcml + "".join(weaves)), context=context)
 
     return load
 
@@ -63,6 +64,21 @@ def woven(template):
 
 def applied():
     return [patch.id for patch in all_patches((CART_PATH,))]
+
+
+def test_template_is_resolved_once_per_zcml_run(load):
+    with patch("plone.weaver.metaconfigure.resolve_template", wraps=resolve_template) as resolve:
+        context = load(
+            templates(record("a"), record("b")),
+            templates(record("c")),
+            overrides=templates(record("c")),
+        )
+        resolve.assert_called_once_with(CART)
+        assert applied() == ["a", "b", "c"]
+
+        resolve.reset_mock()
+        load(templates(record("d")), context=context)
+        resolve.assert_called_once_with(CART)
 
 
 def test_order_does_not_change_with_the_load_order(load):
