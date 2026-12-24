@@ -42,6 +42,21 @@ dependencies = [
 There is nothing to install in the Add-ons control panel. Without patches,
 Plone renders as before.
 
+### Faster restarts
+
+With many patches, compiling the templates for the startup checks takes time.
+Chameleon can reuse compiled templates across restarts. Create a private cache
+and set `CHAMELEON_CACHE` in the environment of the Plone process before it starts:
+
+```sh
+mkdir -p -m 700 var/chameleon-cache
+export CHAMELEON_CACHE="$PWD/var/chameleon-cache"
+```
+
+The first start fills the cache. Plone still checks the patches on every start
+and Chameleon recompiles changed templates. Only the account running Plone
+should be able to write to the cache, since it contains Python code.
+
 ## Writing a patch
 
 Register a file in the `configure.zcml` of your add-on:

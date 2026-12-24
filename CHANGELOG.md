@@ -7,6 +7,7 @@
 - `mode="primary"` derives a new template, `DerivedTemplate` renders it in a view or viewlet.
 - Patches apply to `z3c.jbot` overrides of a template.
 - Patches are checked when Plone starts.
+- Resolve each template path only once per ZCML run, even across add-ons.
 - A template that Plone reads again in every request, such as the frame of the control panels, is woven once.
 - `@@weaver-overview` lists the patches and shows the woven source of a template.
 - German translation.

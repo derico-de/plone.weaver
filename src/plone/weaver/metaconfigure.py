@@ -1,6 +1,7 @@
 """The ``plone:weave`` directive."""
 
 import logging
+from functools import cache
 from importlib import import_module
 from pathlib import Path
 
@@ -41,7 +42,12 @@ class IWeaveDirective(Interface):
 
 
 def weave_directive(_context, file):
-    patches = read_weave_file(file, _context.resolve, resolve_template)
+    # Each directive has its own context, but all included files share the root.
+    root = _context.stack[0].context
+    if not hasattr(root, "weaver_resolve_template"):
+        root.weaver_resolve_template = cache(resolve_template)
+    _context.action(None, root.weaver_resolve_template.cache_clear)
+    patches = read_weave_file(file, _context.resolve, root.weaver_resolve_template)
     for patch in patches:
         utility(_context, provides=IPatch, component=patch, name=patch.id)
         _context.action(None, check_patch, args=(patch,), order=CHECK_ORDER)
