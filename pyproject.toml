@@ -72,6 +72,7 @@ zope_setup = true
 content_types = []
 behaviors = []
 services = []
+views = ["weaver-overview"]
 
 [tool.plone.project.settings]
 plone_version = "6.2.4"
