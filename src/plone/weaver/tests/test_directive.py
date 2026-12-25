@@ -13,7 +13,7 @@ from plone.weaver.engine import template_names
 from plone.weaver.engine import weave
 from plone.weaver.metaconfigure import resolve_template
 from plone.weaver.patch import read_template
-from plone.weaver.tests.addon.interfaces import IShopLayer
+from plone.weaver.tests.addon.interfaces import IThemeLayer
 
 
 CART = "plone.weaver.tests.addon:cart"
@@ -235,11 +235,15 @@ def test_fitting_patches_log_nothing(load, caplog):
 def test_examples_in_the_readme(load):
     readme = Path(__file__).parents[4] / "README.md"
     blocks = re.findall(r"```xml\n(.*?)```", readme.read_text(), re.S)
-    basket, cards = (block for block in blocks if block.startswith("<templates>"))
+    dividers, cards = (block for block in blocks if block.startswith("<templates>"))
     logo = next(block for block in blocks if block.startswith("<xpath"))
     load(
-        basket.replace(".interfaces.IMyShopLayer", IShopLayer.__identifier__),
+        dividers.replace(".interfaces.IMyThemeLayer", IThemeLayer.__identifier__),
         cards,
         templates(record("logo", logo, inherit="plone.app.layout:viewlets/logo.pt")),
     )
-    assert '<div class="card">${item_title}</div>' in woven("my.shop.cards")
+    listing, _ = resolve_template("plone.app.contenttypes:listing")
+    assert "mb-3 row border-bottom pb-3" in woven(listing)
+    derived = woven("my.theme.cards")
+    assert '<a class="card-body" href="${item_link}">${item_title}</a>' in derived
+    assert "border-bottom" not in derived
