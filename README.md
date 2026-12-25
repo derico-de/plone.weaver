@@ -4,25 +4,25 @@ With `plone.weaver`, your add-on can customize page templates in
 [Plone](https://plone.org) Blicca (formerly Classic UI) without overriding
 entire templates or shadowing the originals.
 
-Suppose your shop needs a basket link in the page header. The
-[example patch](#writing-a-patch) uses XPath to find the `div` with the ID
-`portal-header` in `main_template` and inserts the link inside it. Your add-on
-ships only the patch, so there’s no template copy to keep in sync when you
-upgrade Plone.
+Suppose you want a divider below each item in a folder listing. If your
+theme uses Bootstrap, you can [add two CSS classes](#writing-a-patch) to
+the existing `<article>`: `border-bottom` draws the line and `pb-3` adds
+space above it. Your add-on ships only that change, so there’s no template
+copy to keep in sync when you upgrade Plone.
 
 `plone.weaver` applies patches to the template source before Zope compiles it.
 This approach is based on template inheritance in Odoo’s QWeb.
 
 ## Features
 
-- **Combine patches from several add-ons.** A shop can add the basket link
-  while a theme changes the footer in the same template.
-- **Limit a patch to a browser layer.** Show the basket link only on sites
-  where the shop is active, even if several sites share a Zope process.
-- **Use local variables.** The basket link can use `portal_url` from
-  `main_template`. Inside a `tal:repeat`, a patch can use the current item.
-- **Derive a new template.** Keep the original in place for other views and
-  define only what changes in yours.
+- **Combine patches from several add-ons.** Your theme can style the listing
+  while another add-on adds a publication date to each entry.
+- **Limit a patch to a browser layer.** Apply the Bootstrap classes only on
+  sites that use your theme, even if several sites share a Zope process.
+- **Use local variables.** Inside the listing’s `tal:repeat`, a patch can use
+  `item_title` and `item_link` to link to the current item.
+- **Derive a new template.** Create a [card view](#deriving-a-template) without
+  changing the standard listing view.
 - **Catch errors at startup.** If an XPath expression matches no elements
   or more than one, Plone refuses to start and reports the patch ID and file.
   The same check catches invalid template syntax.
@@ -78,23 +78,27 @@ Register a file in the `configure.zcml` of your add-on:
 </configure>
 ```
 
-The file has one `<template>` element per patch:
+In `weave.xml`, add one `<template>` element per patch. This patch selects
+the `<article>` in the listing’s `entry` slot and adds two Bootstrap classes:
 
 ```xml
 <templates>
 
-  <template id="my.shop.basket"
-            inherit="Products.CMFPlone:main_template"
-            layer=".interfaces.IMyShopLayer">
-    <xpath expr="//div[@id='portal-header']" position="inside">
-      <div id="basket" i18n:domain="my.shop">
-        <a href="${portal_url}/basket" i18n:translate="">Basket</a>
-      </div>
+  <template id="my.theme.dividers"
+            inherit="plone.app.contenttypes:listing"
+            layer=".interfaces.IMyThemeLayer">
+    <xpath expr="//metal:block[@metal:define-slot='entry']/article"
+           position="attributes">
+      <attribute name="class" add="border-bottom pb-3" />
     </xpath>
   </template>
 
 </templates>
 ```
+
+`add` preserves the existing classes. In Plone 6.2, the result is
+`<article class="mb-3 row border-bottom pb-3">`. Replace `IMyThemeLayer`
+with your theme’s browser layer or omit `layer` to apply the patch to all sites.
 
 | Attribute | Meaning |
 |---|---|
@@ -151,14 +155,17 @@ To change a patch of another add-on, register one with the same id in your
 ## Deriving a template
 
 With `mode="primary"`, a patch leaves the original alone and defines a new
-template under its `id`:
+template under its `id`. This example replaces each listing entry with a
+Bootstrap card that links to the item:
 
 ```xml
 <templates>
 
-  <template id="my.shop.cards" mode="primary" inherit="plone.app.contenttypes:listing">
+  <template id="my.theme.cards" mode="primary" inherit="plone.app.contenttypes:listing">
     <xpath expr="//metal:block[@metal:define-slot='entry']/article" position="replace">
-      <div class="card">${item_title}</div>
+      <article class="card mb-3">
+        <a class="card-body" href="${item_link}">${item_title}</a>
+      </article>
     </xpath>
   </template>
 
@@ -173,19 +180,22 @@ from plone.weaver.template import DerivedTemplate
 
 
 class CardsView(FolderView):
-    index = DerivedTemplate("my.shop.cards")
+    index = DerivedTemplate("my.theme.cards")
 
     def __call__(self):
         return self.index()
 ```
 
-Other patches name it by its id, as in `inherit="my.shop.cards"`. They can
-change it, or derive another template from it.
+Other patches can use `inherit="my.theme.cards"` to change the card view or
+derive another template from it.
 
-A derived template starts with everything that applies to the original on that
-site: a patch for the listing also shows up in `my.shop.cards`. If it should
-not, the derived template has to replace that part. `layer` and `depends` are
-not allowed, since the view decides where the template is used.
+A derived template inherits all patches active on the original template for
+the current site. In this example, the card replaces the entire `<article>`,
+so the divider classes from the first patch disappear. Patches to other parts
+of the listing still apply.
+
+The view determines where the derived template is used, so `mode="primary"`
+does not allow `layer` or `depends`.
 
 ## Viewlets, macros and listing views
 
