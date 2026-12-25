@@ -1,7 +1,8 @@
 # plone.weaver
 
 With `plone.weaver`, your add-on can customize page templates in
-[Plone](https://plone.org) Blicca (formerly Classic UI) without copying them.
+[Plone](https://plone.org) Blicca (formerly Classic UI) without overriding
+entire templates or shadowing the originals.
 
 Suppose your shop needs a basket link in the page header. The
 [example patch](#writing-a-patch) uses XPath to find the `div` with the ID
