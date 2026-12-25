@@ -1,27 +1,32 @@
 # plone.weaver
 
-Change the page templates of [Plone](https://plone.org) Blicca from an add-on,
-without copying them. Blicca is the former Plone Classic UI.
+With `plone.weaver`, your add-on can customize page templates in
+[Plone](https://plone.org) Blicca (formerly Classic UI) without copying them.
 
-An add-on ships patches: "put this inside the element with that id". Before
-Zope compiles a template, plone.weaver applies the patches to its source.
-The idea comes from template inheritance in Odoo's QWeb.
+Suppose your shop needs a basket link in the page header. The
+[example patch](#writing-a-patch) uses XPath to find the `div` with the ID
+`portal-header` in `main_template` and inserts the link inside it. Your add-on
+ships only the patch, so there’s no template copy to keep in sync when you
+upgrade Plone.
+
+`plone.weaver` applies patches to the template source before Zope compiles it.
+This approach is based on template inheritance in Odoo’s QWeb.
 
 ## Features
 
-- **Several add-ons, one template.** Each add-on patches `main_template` or any
-  other template. Nobody owns a copy, so changes from Plone still arrive.
-- **Per site.** A patch can be limited to a browser layer. Sites in the same
-  Zope process get different variants of a template.
-- **Same variables.** A patch is part of the template. It uses the variables
-  defined there, also inside a `tal:repeat`.
-- **New templates from existing ones.** An add-on can derive its own template
-  from a stock one and ship only the differences.
-- **Mistakes show at startup.** Plone does not start when a patch no longer
-  finds its element, or contains an invalid expression. The message names the
-  patch, its file and the anchors the template has.
-- **An overview.** `@@weaver-overview` on the site lists all patches and shows
-  the resulting source.
+- **Combine patches from several add-ons.** A shop can add the basket link
+  while a theme changes the footer in the same template.
+- **Limit a patch to a browser layer.** Show the basket link only on sites
+  where the shop is active, even if several sites share a Zope process.
+- **Use local variables.** The basket link can use `portal_url` from
+  `main_template`. Inside a `tal:repeat`, a patch can use the current item.
+- **Derive a new template.** Keep the original in place for other views and
+  define only what changes in yours.
+- **Catch errors at startup.** If an XPath expression matches no elements
+  or more than one, Plone refuses to start and reports the patch ID and file.
+  The same check catches invalid template syntax.
+- **Inspect the result.** Open `@@weaver-overview` at the site root to see
+  which patches are active and read the resulting template source.
 
 ## Requirements
 
