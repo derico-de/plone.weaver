@@ -11,7 +11,7 @@ space above it. Your add-on ships only that change, so there’s no template
 copy to keep in sync when you upgrade Plone.
 
 `plone.weaver` applies patches to the template source before Zope compiles it.
-This approach is based on template inheritance in Odoo’s QWeb.
+This approach is inspired by template inheritance in Odoo’s QWeb.
 
 ## Features
 
