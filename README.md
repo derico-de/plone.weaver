@@ -21,8 +21,8 @@ This approach is based on template inheritance in Odoo’s QWeb.
   sites that use your theme, even if several sites share a Zope process.
 - **Use local variables.** Inside the listing’s `tal:repeat`, a patch can use
   `item_title` and `item_link` to link to the current item.
-- **Derive a new template.** Create a [card view](#deriving-a-template) without
-  changing the standard listing view.
+- **Derive a new template.** Register a [card view](#deriving-a-template) in
+  ZCML without writing a Python class or changing the standard listing view.
 - **Catch errors at startup.** If an XPath expression matches no elements
   or more than one, Plone refuses to start and reports the patch ID and file.
   The same check catches invalid template syntax.
@@ -103,10 +103,10 @@ with your theme’s browser layer or omit `layer` to apply the patch to all site
 | Attribute | Meaning |
 |---|---|
 | `id` | Dotted name, unique across all add-ons |
-| `inherit` | The template: `package:name`, or `package:path/to/name.pt` when the name exists more than once in the package |
-| `layer` | Optional browser layer. Without it, the patch applies to every site |
-| `depends` | Optional ids of patches for the same template that have to be applied before this one |
-| `mode` | `extension` changes the template, this is the default. `primary` derives a new one, see [Deriving a template](#deriving-a-template) |
+| `inherit` | `package:name`, `package:path/to/name.pt` if the name is ambiguous, or the ID of a derived template |
+| `mode` | `extension` (default) changes the template. `primary` [derives a new one](#deriving-a-template) |
+| `layer` | Optional browser layer for an extension. Omit it to apply the patch to every site |
+| `depends` | Optional space-separated IDs of extensions to the same template that must run first |
 
 Restart Plone after changing the file.
 
@@ -123,17 +123,19 @@ Restart Plone after changing the file.
 <xpath expr="//a[@id='portal-logo']/img" position="attributes">
   <attribute name="class">my-logo</attribute>
   <attribute name="tal:attributes" add="width string:120" separator="; " />
-  <attribute name="title" />
 </xpath>
 ```
 
-The first line sets an attribute, the second extends one, the third removes
-one. The separator is a space if you leave it out.
+The first line sets the logo’s CSS class. The second appends a width to
+`tal:attributes`, separating it from the previous expression with `; `.
+The default separator is a space. To remove an attribute, leave its value
+empty, for example `<attribute name="class" />`.
 
 ### Expressions
 
-`expr` is XPath 1.0 and has to match exactly one element. The prefixes `tal`,
-`metal` and `i18n` are known, and `hasclass('a', 'b')` tests for classes:
+`expr` is XPath 1.0 and has to match exactly one element. It can select
+by element name and attributes, not by text content. The prefixes `tal`,
+`metal`, `i18n` and `meta` are known. `hasclass('a', 'b')` tests for both classes:
 
 - `//div[@id='content-core']`
 - `//*[@metal:define-macro='listitem']`
@@ -146,7 +148,7 @@ change more often.
 ### Order
 
 A patch comes after the ones it `depends` on. Otherwise patches apply in the
-alphabetical order of their ids, whichever add-on is loaded first. Where a
+alphabetical order of their IDs, regardless of which add-on loads first. Where a
 patch is not active, the patches that depend on it are not active either.
 
 To change a patch of another add-on, register one with the same id in your
@@ -155,24 +157,55 @@ To change a patch of another add-on, register one with the same id in your
 ## Deriving a template
 
 With `mode="primary"`, a patch leaves the original alone and defines a new
-template under its `id`. This example replaces each listing entry with a
-Bootstrap card that links to the item:
+template under its `id`. To show each item as a Bootstrap card, add this
+`<template>` to `weave.xml` alongside the divider patch:
 
 ```xml
-<templates>
-
-  <template id="my.theme.cards" mode="primary" inherit="plone.app.contenttypes:listing">
-    <xpath expr="//metal:block[@metal:define-slot='entry']/article" position="replace">
-      <article class="card mb-3">
-        <a class="card-body" href="${item_link}">${item_title}</a>
-      </article>
-    </xpath>
-  </template>
-
-</templates>
+<template id="my.theme.cards" mode="primary" inherit="plone.app.contenttypes:listing">
+  <xpath expr="//metal:block[@metal:define-slot='entry']/article" position="replace">
+    <article class="card mb-3">
+      <a class="card-body" href="${item_link}">${item_title}</a>
+    </article>
+  </xpath>
+</template>
 ```
 
-Use it in a view or a viewlet like a `ViewPageTemplateFile`:
+Register the new view next to `<plone:weave>` in `configure.zcml`:
+
+```xml
+<plone:weaverPage
+    name="cards_view"
+    for="plone.dexterity.interfaces.IDexterityContainer"
+    class="plone.app.contenttypes.browser.folder.FolderView"
+    template="my.theme.cards"
+    layer=".interfaces.IMyThemeLayer"
+    permission="zope2.View"
+    />
+```
+
+Restart Plone and open `@@cards_view` on a folder that contains some items.
+You’ll see cards there and the usual listing at `@@listing_view`.
+
+`plone:weaverPage` works like `browser:page`, but `template` is the ID of a
+`mode="primary"` template instead of a file path. Plone checks the ID at
+startup. `class` supplies the methods the template calls, such as
+`FolderView.batch()` for the listing. Omit `class` if the template needs no
+special view logic. You don’t need a Python subclass for each layout.
+
+Put `layer` on the page registration to limit where the view is available.
+The `mode="primary"` template itself accepts neither `layer` nor `depends`.
+It starts with all patches active on the original for the current site. Here
+the card replaces the entire `<article>`, so the divider classes disappear.
+Patches to other parts of the listing still apply.
+
+Other patches can use `inherit="my.theme.cards"` to change the card view or
+derive another template from it.
+
+### Using a derived template in Python
+
+If you need custom Python logic, you can still register a regular
+`browser:page` with a class and no `template` attribute. In the view or
+viewlet class, use `DerivedTemplate` in place of `ViewPageTemplateFile`:
 
 ```python
 from plone.app.contenttypes.browser.folder import FolderView
@@ -186,36 +219,50 @@ class CardsView(FolderView):
         return self.index()
 ```
 
-Other patches can use `inherit="my.theme.cards"` to change the card view or
-derive another template from it.
-
-A derived template inherits all patches active on the original template for
-the current site. In this example, the card replaces the entire `<article>`,
-so the divider classes from the first patch disappear. Patches to other parts
-of the listing still apply.
-
-The view determines where the derived template is used, so `mode="primary"`
-does not allow `layer` or `depends`.
-
 ## Viewlets, macros and listing views
 
 **Viewlets** are patched through their template, for example
 `plone.app.layout:viewlets/logo.pt`. When a patch fails while a viewlet
 renders, Plone logs the error and renders the rest of the page.
 
-**Macros**: a patch inside a macro shows up in every view that uses the macro.
-A patch in the `content-core` macro of `plone.app.contenttypes:listing` also
-reaches the summary view and the full view. Such a patch can only rely on
-variables that every one of these views provides. The batch navigation, for
-example, is used without a `batch` by the album view.
+### Why does the divider appear in the listing but not in the summary?
 
-**Slots**: a patch can add a slot with `metal:define-slot`, and views can fill
-it. A patch to the default content of a slot is not visible in views that fill
-the slot. The summary view fills the `entry` slot of the listing, so a patch to
-the `<article>` there shows in the listing view only.
+The listing, summary and full views share the `content-core` macro from
+`plone.app.contenttypes:listing`. Think of a macro as a reusable piece of a
+page. A **slot** is a part of that macro that another template can replace.
 
-The tabular view and the album view have a template of their own and need their
-own patches.
+- **Listing:** `<metal:block define-slot="entry">` contains the default
+  `<article>` for each item. The divider patch adds classes to this article.
+- **Summary:** `<metal:entry fill-slot="entry">` supplies a different
+  `<article>` for each item. Plone renders that article instead of the
+  one you patched. The full view also supplies its own entry.
+
+To add the same divider to the summary, target the article in the template
+that **fills** the slot:
+
+```xml
+<template id="my.theme.summary_dividers"
+          inherit="plone.app.contenttypes:listing_summary"
+          layer=".interfaces.IMyThemeLayer">
+  <xpath expr="//metal:entry[@metal:fill-slot='entry']/article"
+         position="attributes">
+    <attribute name="class" add="border-bottom pb-3" />
+  </xpath>
+</template>
+```
+
+For a change that should appear in all three views, look for a shared element
+outside the slots. For example, you can insert an item count before
+`//tal:listing` in `plone.app.contenttypes:listing`.
+
+You can also add a slot in a patch with `metal:define-slot="teaser"`. Views
+that supply `metal:fill-slot="teaser"` show their own teaser. The others show
+whatever you put inside the slot as its default.
+
+The tabular and album views use their own listing templates. They still share
+other macros, such as batch navigation. When patching a shared macro, check
+which variables each view supplies: the album view calls the navigation macro
+without a `batch`.
 
 ## Together with z3c.jbot
 
@@ -241,10 +288,10 @@ the override and the patch are both active.
 
 ## Finding errors
 
-`@@weaver-overview` shows for each template which patches are active on the
-site, whether `z3c.jbot` replaces the template there, and the resulting source
-with line numbers. Error messages that name a
-file like `main_template.pt (woven)` refer to these line numbers.
+Open `@@weaver-overview` at the site root with the `cmf.ManagePortal`
+permission. For each template you can see which patches are active, whether
+`z3c.jbot` replaces the template, and the resulting source with line numbers.
+Errors in files like `main_template.pt (woven)` refer to these line numbers.
 
 ## Development
 

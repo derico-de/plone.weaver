@@ -16,6 +16,10 @@
     <xpath expr="//div[hasclass('card')]" position="inside"><i>themed</i></xpath>
   </template>
 
+  <template id="shop.cart" mode="primary" inherit="plone.weaver.tests.addon:page">
+    <xpath expr="//p[@id='my-content']" position="replace"><p>Cart for ${context/Title}</p></xpath>
+  </template>
+
   <template id="shop.small-logo" mode="primary" inherit="plone.app.layout:viewlets/logo.pt">
     <xpath expr="//a" position="attributes"><attribute name="id">small-logo</attribute></xpath>
   </template>

@@ -69,6 +69,17 @@ def test_viewlet_whose_zcml_names_the_template(portal, manager):
     assert "keywords-viewlet" in manager.contents
 
 
+def test_page_without_a_view_class(portal, manager):
+    manager.open(f"{portal.absolute_url()}/@@cart_view")
+    assert "<p>Cart for Plone site</p>" in manager.contents
+
+
+def test_page_requires_its_permission(portal, browser):
+    browser.handleErrors = True
+    browser.open(f"{portal.absolute_url()}/@@cart_view")
+    assert "<p>Cart for Plone site</p>" not in browser.contents
+
+
 class TestOverview:
     def test_is_for_managers(self, portal, browser):
         browser.handleErrors = True

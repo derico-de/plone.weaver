@@ -9,4 +9,11 @@
       handler=".metaconfigure.weave_directive"
       />
 
+  <meta:directive
+      name="weaverPage"
+      namespace="http://namespaces.plone.org/plone"
+      schema=".metaconfigure.IWeaverPageDirective"
+      handler=".metaconfigure.weaver_page"
+      />
+
 </configure>

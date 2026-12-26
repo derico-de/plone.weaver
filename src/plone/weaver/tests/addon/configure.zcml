@@ -8,17 +8,25 @@
   <plone:weave file="theme.xml" />
   <plone:weave file="derived.xml" />
 
-  <browser:page
+  <plone:weaverPage
       name="cards_view"
       for="plone.dexterity.interfaces.IDexterityContainer"
-      class=".views.CardsView"
+      class="plone.app.contenttypes.browser.folder.FolderView"
+      template="shop.cards"
       permission="zope2.View"
       />
-  <browser:page
+  <plone:weaverPage
       name="big_cards_view"
       for="plone.dexterity.interfaces.IDexterityContainer"
-      class=".views.BigCardsView"
+      class="plone.app.contenttypes.browser.folder.FolderView"
+      template="shop.big-cards"
+      layer=".interfaces.IThemeLayer"
       permission="zope2.View"
+      />
+  <plone:weaverPage
+      name="cart_view"
+      template="shop.cart"
+      permission="cmf.ManagePortal"
       />
   <browser:page
       name="teaser_view"

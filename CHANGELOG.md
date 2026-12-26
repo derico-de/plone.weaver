@@ -5,6 +5,7 @@
 - Initial release.
 - `plone:weave` directive: patch page templates with XPath, limited to a browser layer and ordered with `depends`.
 - `mode="primary"` derives a new template, `DerivedTemplate` renders it in a view or viewlet.
+- `plone:weaverPage` registers a derived template as a browser page without a Python wrapper.
 - Patches apply to `z3c.jbot` overrides of a template.
 - Patches are checked when Plone starts.
 - Resolve each template path only once per ZCML run, even across add-ons.

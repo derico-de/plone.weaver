@@ -5,8 +5,16 @@ from unittest.mock import patch
 
 import pytest
 from z3c.jbot.manager import DEPRECATED_TEMPLATES_DICT
+from zope.component.hooks import site
 from zope.configuration import xmlconfig
+from zope.configuration.config import ConfigurationConflictError
+from zope.configuration.config import ConfigurationExecutionError
+from zope.configuration.exceptions import ConfigurationError
+from zope.interface import alsoProvides
+from zope.interface import Interface
 
+from plone.app.testing import setRoles
+from plone.app.testing import TEST_USER_ID
 from plone.weaver.engine import all_patches
 from plone.weaver.engine import template_file
 from plone.weaver.engine import template_names
@@ -175,6 +183,33 @@ def test_patches_that_exclude_each_other_are_only_a_warning(load, caplog):
     assert "Patch b" in caplog.text
 
 
+@pytest.mark.parametrize("template", ["missing", "extension"])
+def test_page_requires_a_primary_template(load, template):
+    page = f'<plone:weaverPage name="cart" template="{template}" permission="zope.Public" />'
+    message = f"no template with mode primary and the id '{template}'"
+    with pytest.raises(ConfigurationExecutionError, match=message):
+        load(templates(record("extension")), zcml=page)
+
+
+def test_page_cannot_publish_an_attribute_instead_of_the_template(load):
+    page = (
+        '<plone:weaverPage name="cart" template="a" attribute="index" permission="zope.Public" />'
+    )
+    with pytest.raises(ConfigurationError, match="Attribute and template"):
+        load(templates(record("a", mode="primary")), zcml=page)
+
+
+def test_page_conflicts_with_a_browser_page_of_the_same_name(load):
+    pages = """
+        <include package="Products.Five.browser" file="meta.zcml" />
+        <page xmlns="http://namespaces.zope.org/browser" name="cart"
+              class="Products.Five.browser.BrowserView" permission="zope.Public" />
+        <plone:weaverPage name="cart" template="a" permission="zope.Public" />
+    """
+    with pytest.raises(ConfigurationConflictError, match="cart"):
+        load(templates(record("a", mode="primary")), zcml=pages)
+
+
 def test_derived_template_starts_with_the_patches_of_its_parent(load):
     load(
         templates(
@@ -232,18 +267,31 @@ def test_fitting_patches_log_nothing(load, caplog):
     assert not caplog.records
 
 
-def test_examples_in_the_readme(load):
+def test_examples_in_the_readme(integration, load, component_registry):
     readme = Path(__file__).parents[4] / "README.md"
-    blocks = re.findall(r"```xml\n(.*?)```", readme.read_text(), re.S)
-    dividers, cards = (block for block in blocks if block.startswith("<templates>"))
+    text = readme.read_text().replace(".interfaces.IMyThemeLayer", IThemeLayer.__identifier__)
+    blocks = re.findall(r"```xml\n(.*?)```", text, re.S)
+    dividers = next(block for block in blocks if block.startswith("<templates>"))
+    cards, summary = (block for block in blocks if block.startswith("<template "))
     logo = next(block for block in blocks if block.startswith("<xpath"))
-    load(
-        dividers.replace(".interfaces.IMyThemeLayer", IThemeLayer.__identifier__),
-        cards,
-        templates(record("logo", logo, inherit="plone.app.layout:viewlets/logo.pt")),
-    )
+    page = next(block for block in blocks if block.startswith("<plone:weaverPage"))
+    logo_patch = record("logo", logo, inherit="plone.app.layout:viewlets/logo.pt")
+    load(dividers, templates(cards, summary, logo_patch), zcml=page)
     listing, _ = resolve_template("plone.app.contenttypes:listing")
     assert "mb-3 row border-bottom pb-3" in woven(listing)
+    listing_summary, _ = resolve_template("plone.app.contenttypes:listing_summary")
+    assert "row mb-3 border-bottom pb-3" in woven(listing_summary)
     derived = woven("my.theme.cards")
     assert '<a class="card-body" href="${item_link}">${item_title}</a>' in derived
     assert "border-bottom" not in derived
+
+    request = integration["request"]
+    alsoProvides(request, IThemeLayer)
+    portal = integration["portal"]
+    with site(portal):
+        setRoles(portal, TEST_USER_ID, ["Manager"])
+        portal.invokeFactory("Folder", "products")
+        folder = portal.products
+        folder.invokeFactory("Document", "chair", title="Chair")
+        view = component_registry.getMultiAdapter((folder, request), Interface, "cards_view")
+        assert f'<a class="card-body" href="{folder.chair.absolute_url()}">Chair</a>' in view()
