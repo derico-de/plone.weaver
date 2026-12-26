@@ -1,14 +1,20 @@
-"""The ``plone:weave`` directive."""
+"""The ``plone:weave`` and ``plone:weaverPage`` directives."""
 
 import logging
 from functools import cache
 from importlib import import_module
 from pathlib import Path
 
+from AccessControl.security import getSecurityInfo
+from Products.Five.browser.metaconfigure import page
+from Products.Five.browser.metaconfigure import ViewMixinForTemplates
 from Products.Five.browser.pagetemplatefile import getEngine
+from zope.browserpage.metadirectives import IPageDirective
 from zope.component.zcml import utility
+from zope.configuration.exceptions import ConfigurationError
 from zope.configuration.fields import Path as PathField
 from zope.interface import Interface
+from zope.schema import TextLine
 
 from plone.weaver.engine import all_patches
 from plone.weaver.engine import changed_templates
@@ -21,8 +27,10 @@ from plone.weaver.engine import weave
 from plone.weaver.interfaces import IPatch
 from plone.weaver.interfaces import WeaveError
 from plone.weaver.jbot import override_files
+from plone.weaver.patch import PATCH_ID
 from plone.weaver.patch import read_template
 from plone.weaver.patch import read_weave_file
+from plone.weaver.template import DerivedTemplate
 
 
 logger = logging.getLogger("plone.weaver")
@@ -52,6 +60,24 @@ def weave_directive(_context, file):
         utility(_context, provides=IPatch, component=patch, name=patch.id)
         _context.action(None, check_patch, args=(patch,), order=CHECK_ORDER)
     _context.action(None, warn_about_conflicts, args=(patches,), order=CHECK_ORDER + 1)
+
+
+class IWeaverPageDirective(IPageDirective):
+    """Register a browser page that renders a derived template."""
+
+    template = TextLine(title="ID of a primary template", constraint=PATCH_ID.fullmatch)
+
+
+def weaver_page(_context, name, template, class_=None, attribute="__call__", **options):
+    if attribute != "__call__":
+        raise ConfigurationError("Attribute and template cannot be used together.")
+    _context.action(None, template_file, args=(template,), order=CHECK_ORDER)
+
+    # Five's SimpleViewClass requires a file, but its mixin works with any index.
+    bases = (class_, ViewMixinForTemplates) if class_ else (ViewMixinForTemplates,)
+    namespace = {"index": DerivedTemplate(template), **getSecurityInfo(bases[0])}
+    view = type(f"WeaverPage for {name}", bases, namespace)
+    page(_context, name=name, class_=view, **options)
 
 
 def resolve_template(inherit):

@@ -3,6 +3,7 @@
 import pytest
 from Products.Five.browser import BrowserView
 from Products.Five.browser.pagetemplatefile import ViewPageTemplateFile
+from zope.component import queryMultiAdapter
 from zope.interface import alsoProvides
 from zope.interface import noLongerProvides
 
@@ -144,6 +145,7 @@ class TestListingViews:
     def test_slot_default_shows_only_where_no_view_fills_the_slot(self, portal, shop, container):
         assert render(portal[container], "listing_view").count("shop-entry") == 2
         assert "shop-entry" not in render(portal[container], "summary_view")
+        assert "shop-entry" not in render(portal[container], "full_view")
 
     def test_view_with_its_own_patch_on_top_of_a_patched_macro(self, portal, shop, container):
         html = render(portal[container], "summary_view")
@@ -180,6 +182,10 @@ class TestDerivedTemplates:
     def test_derived_template_can_be_patched(self, portal, theme):
         html = render(portal.products, "cards_view")
         assert '<div class="card">Card Chair<i>themed</i></div>' in html
+
+    def test_page_requires_its_layer_and_context(self, portal, request_):
+        assert queryMultiAdapter((portal.products, request_), name="big_cards_view") is None
+        assert queryMultiAdapter((portal.products.chair, request_), name="cards_view") is None
 
     def test_template_derived_from_a_derived_template(self, portal, theme):
         html = render(portal.products, "big_cards_view")

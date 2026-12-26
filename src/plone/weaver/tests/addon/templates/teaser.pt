@@ -1,7 +1,7 @@
 <html metal:use-macro="context/@@main_template/macros/master">
   <body>
     <metal:content fill-slot="content-core" tal:define="view nocall:context/@@cards_view">
-      <metal:cards use-macro="view/index/macros/content-core" />
+      <metal:cards use-macro="view/macros/content-core" />
     </metal:content>
   </body>
 </html>
