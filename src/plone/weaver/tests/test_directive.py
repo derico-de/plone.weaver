@@ -111,6 +111,12 @@ def test_override_replaces_the_patch_with_the_same_id(load):
     assert "<b>new</b>" in woven(CART_PATH)
 
 
+def test_css_selector_in_place_of_xpath(load):
+    change = '<xpath css:expr="#cart > ul" position="after"><b>css</b></xpath>'
+    load(templates(record("a", change)))
+    assert re.search("</ul><!--! a --><b>css</b>", woven(CART_PATH))
+
+
 @pytest.mark.parametrize(
     "content, message",
     [
@@ -135,6 +141,11 @@ def test_override_replaces_the_patch_with_the_same_id(load):
         ),
         (templates(record("a", '<xpath expr="//p"></xpath>')), "<xpath> needs position"),
         (templates(record("a", '<xpath expr="//p" position="top"></xpath>')), "'top' is not one"),
+        (templates(record("a", '<xpath position="after"></xpath>')), "either expr or css:expr"),
+        (
+            templates(record("a", '<xpath expr="//p" css:expr="p" position="after"></xpath>')),
+            "either expr or css:expr",
+        ),
         (
             templates(record("a", '<xpath expr="//p" position="attributes"></xpath>')),
             "there is no <attribute>",
@@ -273,10 +284,12 @@ def test_examples_in_the_readme(integration, load, component_registry):
     blocks = re.findall(r"```xml\n(.*?)```", text, re.S)
     dividers = next(block for block in blocks if block.startswith("<templates>"))
     cards, summary = (block for block in blocks if block.startswith("<template "))
-    logo = next(block for block in blocks if block.startswith("<xpath"))
+    logo, rounded_logo = (block for block in blocks if block.startswith("<xpath"))
     page = next(block for block in blocks if block.startswith("<plone:weaverPage"))
-    logo_patch = record("logo", logo, inherit="plone.app.layout:viewlets/logo.pt")
+    logo_patch = record("logo", logo + rounded_logo, inherit="plone.app.layout:viewlets/logo.pt")
     load(dividers, templates(cards, summary, logo_patch), zcml=page)
+    logo_template, _ = resolve_template("plone.app.layout:viewlets/logo.pt")
+    assert 'class="my-logo rounded ' in woven(logo_template)
     listing, _ = resolve_template("plone.app.contenttypes:listing")
     assert "mb-3 row border-bottom pb-3" in woven(listing)
     listing_summary, _ = resolve_template("plone.app.contenttypes:listing_summary")

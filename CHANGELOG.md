@@ -4,6 +4,7 @@
 
 - Initial release.
 - `plone:weave` directive: patch page templates with XPath, limited to a browser layer and ordered with `depends`.
+- `css:expr` selects an element with a CSS selector instead of XPath, as in Diazo.
 - `mode="primary"` derives a new template, `DerivedTemplate` renders it in a view or viewlet.
 - `plone:weaverPage` registers a derived template as a browser page without a Python wrapper.
 - Patches apply to `z3c.jbot` overrides of a template.

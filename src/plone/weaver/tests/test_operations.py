@@ -105,6 +105,43 @@ def test_xpath_finds_the_element(expression):
 
 
 @pytest.mark.parametrize(
+    "selector",
+    [
+        "#a",
+        "div.x.y",
+        "[metal|define-slot='s'] > div",
+        "metal|block > div",
+        "[tal|condition='view/x']",
+        "metal|block > :first-child",
+        "#gone, #a",
+    ],
+)
+def test_css_selector_finds_the_element(selector):
+    source = (
+        '<metal:block define-slot="s">'
+        '<div id="a" class="x y" tal:condition="view/x"><p></p></div><tal:any />'
+        "</metal:block>"
+    )
+    operation = Operation(selector, "after", "NEW", is_css=True)
+    assert "</div><!--! test -->NEW" in operation.apply(source, "test")
+
+
+@pytest.mark.parametrize(
+    "selector, message",
+    [
+        ("p.gone", r"^p\.gone matches 0 elements"),
+        ("div, p", "^div, p matches 2 elements"),
+        ("p[", "invalid CSS selector 'p\\['"),
+        ("p::before", "invalid CSS selector 'p::before'"),
+        ("foo|p", "Undefined namespace prefix"),
+    ],
+)
+def test_css_selector_that_does_not_fit(selector, message):
+    with pytest.raises(WeaveError, match=message):
+        Operation(selector, "after", "NEW", is_css=True).apply(SOURCE, "test")
+
+
+@pytest.mark.parametrize(
     "expression, position, message",
     [
         ("//b", "after", r"matches 0 elements.*@id='a', @name='q'"),

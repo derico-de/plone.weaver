@@ -25,6 +25,7 @@ keywords = ["Plone", "CMS"]
 dependencies = [
     "Products.CMFPlone>=6.2",
     "Chameleon",
+    "cssselect",
     "lxml",
     "plone.classicui",
     "Paste",

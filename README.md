@@ -23,7 +23,9 @@ This approach is inspired by template inheritance in Odoo’s QWeb.
   `item_title` and `item_link` to link to the current item.
 - **Derive a new template.** Register a [card view](#deriving-a-template) in
   ZCML without writing a Python class or changing the standard listing view.
-- **Catch errors at startup.** If an XPath expression matches no elements
+- **Select elements with XPath or CSS.** Write `expr="//div[@id='portal-header']"`
+  or `css:expr="#portal-header"`, the prefix you know from Diazo.
+- **Catch errors at startup.** If an expression matches no elements
   or more than one, Plone refuses to start and reports the patch ID and file.
   The same check catches invalid template syntax.
 - **Inspect the result.** Open `@@weaver-overview` at the site root to see
@@ -144,6 +146,32 @@ by element name and attributes, not by text content. The prefixes `tal`,
 
 Prefer `id`, `name`, `data-id`, slots and macros. Classes are for styling and
 change more often.
+
+### CSS selectors
+
+Use `css:expr` in place of `expr` to write a CSS selector, as in a Diazo rule.
+You don’t have to declare the `css` prefix:
+
+```xml
+<xpath css:expr="#portal-logo > img" position="attributes">
+  <attribute name="class" add="rounded" />
+</xpath>
+```
+
+Plone translates the selector to XPath, so it also has to match exactly one
+element. Write `|` instead of `:` after the prefixes `tal`, `metal`, `i18n` and `meta`:
+
+| CSS | XPath |
+|---|---|
+| `#content-core` | `//*[@id='content-core']` |
+| `article.row a` | `//article[hasclass('row')]//a` |
+| `metal\|block > article` | `//metal:block/article` |
+| `[metal\|define-macro='listitem']` | `//*[@metal:define-macro='listitem']` |
+
+A selector sees the template source, not the rendered page. In
+`<ol><tal:loop><li>`, the `<li>` is not a child of the `<ol>`: `ol > li` does
+not match it, but `ol li` does. XPath can do more, for example
+select a parent or the first match in the template with `(//input)[1]`.
 
 ### Order
 
