@@ -19,6 +19,7 @@ from plone.weaver.engine import all_patches
 from plone.weaver.engine import template_file
 from plone.weaver.engine import template_names
 from plone.weaver.engine import weave
+from plone.weaver.interfaces import IPatch
 from plone.weaver.metaconfigure import resolve_template
 from plone.weaver.patch import read_template
 from plone.weaver.tests.addon.interfaces import IThemeLayer
@@ -278,18 +279,19 @@ def test_fitting_patches_log_nothing(load, caplog):
     assert not caplog.records
 
 
-def test_examples_in_the_readme(integration, load, component_registry):
-    readme = Path(__file__).parents[4] / "README.md"
-    text = readme.read_text().replace(".interfaces.IMyThemeLayer", IThemeLayer.__identifier__)
+def xml_examples(filename, containing=""):
+    path = Path(__file__).parents[4] / filename
+    text = path.read_text().replace(".interfaces.IMyThemeLayer", IThemeLayer.__identifier__)
     blocks = re.findall(r"```xml\n(.*?)```", text, re.S)
-    dividers = next(block for block in blocks if block.startswith("<templates>"))
-    cards, summary = (block for block in blocks if block.startswith("<template "))
-    logo, rounded_logo = (block for block in blocks if block.startswith("<xpath"))
-    page = next(block for block in blocks if block.startswith("<plone:weaverPage"))
-    logo_patch = record("logo", logo + rounded_logo, inherit="plone.app.layout:viewlets/logo.pt")
-    load(dividers, templates(cards, summary, logo_patch), zcml=page)
-    logo_template, _ = resolve_template("plone.app.layout:viewlets/logo.pt")
-    assert 'class="my-logo rounded ' in woven(logo_template)
+    return [block for block in blocks if containing in block]
+
+
+@pytest.mark.parametrize("divider_file", ["README.md", "docs/reference/weave-files.md"])
+def test_documented_listing_and_card_views(integration, load, component_registry, divider_file):
+    (dividers,) = xml_examples(divider_file, "<templates>")
+    cards, page = xml_examples("docs/how-to-guides/cards-view.md")
+    summary, count = xml_examples("docs/how-to-guides/listing-views.md", "<template ")
+    load(dividers, templates(cards, summary, count), zcml=page)
     listing, _ = resolve_template("plone.app.contenttypes:listing")
     assert "mb-3 row border-bottom pb-3" in woven(listing)
     listing_summary, _ = resolve_template("plone.app.contenttypes:listing_summary")
@@ -307,4 +309,45 @@ def test_examples_in_the_readme(integration, load, component_registry):
         folder = portal.products
         folder.invokeFactory("Document", "chair", title="Chair")
         view = component_registry.getMultiAdapter((folder, request), Interface, "cards_view")
-        assert f'<a class="card-body" href="{folder.chair.absolute_url()}">Chair</a>' in view()
+        output = view()
+        assert f'<a class="card-body" href="{folder.chair.absolute_url()}">Chair</a>' in output
+        assert '<p class="batch-size">1</p>' in output
+
+
+def test_documented_attribute_changes(load, component_registry):
+    logo, rounded, remove = xml_examples("docs/reference/positions.md", "portal-logo")
+    target = "plone.app.layout:viewlets/logo.pt"
+    load(
+        templates(
+            record("logo", logo + rounded, inherit=target),
+            record("remove", remove, inherit=target, depends="logo"),
+        )
+    )
+    path, _ = resolve_template(target)
+    source = component_registry.getUtility(IPatch, name="logo").apply(read_template(path))
+    assert 'class="my-logo rounded"' in source
+    assert "src view/img_src; width string:120" in source
+    assert "class=" not in component_registry.getUtility(IPatch, name="remove").apply(source)
+
+
+def test_tutorial_and_dependent_theme_patch(integration, load):
+    (dates,) = xml_examples("docs/tutorials/first-patch.md", "<templates>")
+    (theme,) = xml_examples("docs/concepts/patch-order.md", "<template ")
+    load(dates, templates(theme))
+
+    portal = integration["portal"]
+    with site(portal):
+        setRoles(portal, TEST_USER_ID, ["Manager"])
+        portal.invokeFactory("Folder", "news")
+        folder = portal.news
+        folder.invokeFactory("Document", "dated", title="Dated")
+        folder.invokeFactory("Document", "undated", title="Undated")
+        folder.dated.setEffectiveDate("2026-06-12")
+        view = folder.restrictedTraverse("@@listing_view")
+        date = view.toLocalizedTime(folder.dated.effective_date)
+        output = view()
+        assert "Undated" in output
+        assert output.count('class="publication-date"') == 1
+        assert f'<div class="publication-date">{date}</div>' in output
+        alsoProvides(integration["request"], IThemeLayer)
+        assert view().count(f'<div class="publication-date text-body-secondary">{date}</div>') == 1
