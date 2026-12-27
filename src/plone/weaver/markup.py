@@ -16,6 +16,8 @@ from chameleon.namespaces import XML_NS
 from chameleon.namespaces import XMLNS_NS
 from chameleon.parser import ElementParser
 from chameleon.tokenize import iter_xml
+from cssselect import GenericTranslator
+from cssselect import SelectorError
 from lxml import etree
 
 from plone.weaver.interfaces import WeaveError
@@ -142,6 +144,14 @@ def compile_xpath(expression):
         )
     except etree.XPathSyntaxError as error:
         raise WeaveError(f"invalid XPath {expression!r}: {error}") from error
+
+
+def css_to_xpath(selector):
+    """Translate a CSS selector. ``tal|listing`` in CSS is ``tal:listing`` in XPath."""
+    try:
+        return GenericTranslator().css_to_xpath(selector, prefix="//")
+    except SelectorError as error:
+        raise WeaveError(f"invalid CSS selector {selector!r}: {error}") from error
 
 
 def _hasclass(context, *names):

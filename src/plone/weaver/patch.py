@@ -13,6 +13,7 @@ from zope.interface import implementer
 from plone.weaver.interfaces import IPatch
 from plone.weaver.interfaces import WeaveError
 from plone.weaver.markup import compile_xpath
+from plone.weaver.markup import css_to_xpath
 from plone.weaver.markup import TemplateSource
 from plone.weaver.markup import VOID_ELEMENTS
 
@@ -46,10 +47,12 @@ class Operation:
     position: str
     payload: str = ""
     changes: tuple = ()
+    is_css: bool = False
     xpath: etree.XPath = field(init=False, repr=False)
 
     def __post_init__(self):
-        object.__setattr__(self, "xpath", compile_xpath(self.expression))
+        xpath = css_to_xpath(self.expression) if self.is_css else self.expression
+        object.__setattr__(self, "xpath", compile_xpath(xpath))
 
     def apply(self, text, patch_id):
         source = TemplateSource(text)
@@ -186,8 +189,11 @@ def _read_patch(element, text, path, resolve_layer, resolve_template):
 
 
 def _read_operation(element, text):
-    attributes = _attributes(element, required=("expr", "position"))
-    expression, position = unescape(attributes["expr"]), attributes["position"]
+    attributes = _attributes(element, required=("position",), optional=("expr", "css:expr"))
+    xpath, css, position = attributes["expr"], attributes["css:expr"], attributes["position"]
+    if bool(xpath) == bool(css):
+        raise WeaveError("<xpath> needs either expr or css:expr")
+    expression, is_css = unescape(css or xpath), bool(css)
     if position not in POSITIONS:
         raise WeaveError(
             f"{expression}: position {position!r} is not one of {', '.join(POSITIONS)}"
@@ -198,9 +204,9 @@ def _read_operation(element, text):
             raise WeaveError(f"{expression}: there is no <attribute> element")
         if len({change.name for change in changes}) < len(changes):
             raise WeaveError(f"{expression}: an attribute is changed more than once")
-        return Operation(expression, position, changes=changes)
+        return Operation(expression, position, changes=changes, is_css=is_css)
     _require_closed(element.children)
-    return Operation(expression, position, payload=_content(element, text))
+    return Operation(expression, position, payload=_content(element, text), is_css=is_css)
 
 
 def _read_change(element, text):
