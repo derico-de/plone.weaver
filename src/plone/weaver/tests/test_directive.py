@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from Products.PageTemplates.engine import ZtPageTemplate
 from z3c.jbot.manager import DEPRECATED_TEMPLATES_DICT
 from zope.component.hooks import site
 from zope.configuration import xmlconfig
@@ -90,6 +91,25 @@ def test_template_is_resolved_once_per_zcml_run(load):
         resolve.assert_called_once_with(CART)
 
 
+def test_package_is_searched_for_templates_once_per_zcml_run(load):
+    load(templates(record("earlier.run")))
+    first = '<xpath expr="/*/*[1]" position="before"><b>first</b></xpath>'
+    with patch.object(Path, "rglob", autospec=True, side_effect=Path.rglob) as search:
+        load(
+            templates(record("a"), record("b", first, inherit="plone.weaver.tests.addon:teaser")),
+            templates(record("c", first, inherit="plone.weaver.tests.addon:page")),
+        )
+    assert search.call_count == 1
+
+
+def test_startup_check_compiles_a_woven_template_once(load):
+    with patch.object(
+        ZtPageTemplate, "cook", autospec=True, side_effect=ZtPageTemplate.cook
+    ) as cook:
+        load(templates(record("a")))
+    assert ["<b>a</b>" in call.args[1] for call in cook.call_args_list].count(True) == 1
+
+
 def test_order_does_not_change_with_the_load_order(load):
     load(templates(record("c")), templates(record("a")), templates(record("b")))
     assert applied() == ["a", "b", "c"]
@@ -157,6 +177,7 @@ def test_css_selector_in_place_of_xpath(load):
         ),
         (templates(record("a", inherit="no.such.package:x")), "no package 'no.such.package'"),
         (templates(record("a", inherit="plone.weaver:nothing")), "no such template"),
+        (templates(record("a", inherit="plone.weaver.tests.addon:car*")), "no such template"),
         (
             templates(record("a", inherit="plone.weaver.tests.addon:twice")),
             "ambiguous, use one of .*templates/other/twice.pt, .*templates/twice.pt",
@@ -179,6 +200,12 @@ def test_css_selector_in_place_of_xpath(load):
             ),
             "Patch a .*0.xml.* makes .*cart.pt invalid",
         ),
+        (
+            templates(
+                record("a", '<xpath expr="//ul" position="after"><p tal:repeat="x"></p></xpath>')
+            ),
+            "Patch a .*0.xml.* makes .*cart.pt invalid",
+        ),
         (templates(record("a"), record("a")), "Conflicting configuration actions|conflict"),
     ],
 )
@@ -193,6 +220,16 @@ def test_patches_that_exclude_each_other_are_only_a_warning(load, caplog):
         load(templates(record("a", remove), record("b", remove)))
     assert f"Not all patches for {CART_PATH} fit together" in caplog.text
     assert "Patch b" in caplog.text
+
+
+def test_conflict_between_weave_files_is_logged_once(load, caplog):
+    remove = '<xpath expr="//ul" position="replace"></xpath>'
+    context = load(templates(record("a", remove)), templates(record("b", remove)))
+    assert caplog.text.count(f"Not all patches for {CART_PATH} fit together") == 1
+
+    caplog.clear()
+    load(templates(record("c", remove)), context=context)
+    assert caplog.text.count(f"Not all patches for {CART_PATH} fit together") == 1
 
 
 @pytest.mark.parametrize("template", ["missing", "extension"])

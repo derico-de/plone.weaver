@@ -144,8 +144,15 @@ def cook_woven(template, text, patches, engine, content_type):
 
 
 # For templates that Plone reads again in every request, such as prefs_main_template.
-# The startup check calls cook_woven, because it makes its programs strict.
 cook_woven_cached = lru_cache(maxsize=256)(cook_woven)
+
+
+def check_woven(template, text, patches, engine, content_type):
+    """Raise an error if the woven template or one of its expressions is invalid."""
+    # Zope always compiles leniently first, so it gets an empty source to compile.
+    program, _macros = cook_woven(template, "", (), engine, content_type)
+    program.template.strict = True
+    program.template.write(weave(text, patches))
 
 
 @provider(IPageTemplateEngine)
