@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 80" role="img" aria-labelledby="title">
   <title id="title">plone.weaver</title>
-  <g fill="none" stroke-width="16" stroke-linecap="round">
-    <path stroke="oklch(73% 0.17 121)" d="M43 16 79 74Q83 82 86 74L108 16"/>
-    <path stroke="oklch(54% 0.166 251)" d="M12 16 34 74Q37 82 41 74L77 16"/>
+  <rect width="128" height="80" rx="16" fill="oklch(24.04% 0.0561 252.8)"/>
+  <g fill="none" stroke-width="8" stroke-linecap="round">
+    <path stroke="oklch(80.98% 0.1166 229.3)" d="M16 25C36 25 44 55 64 55S92 25 112 25"/>
+    <path stroke="oklch(87.77% 0.1246 82.7)" d="M16 40H112"/>
+    <path stroke="oklch(87.63% 0.1272 166)" d="M16 55C36 55 44 25 64 25S92 55 112 55"/>
   </g>
 </svg>

@@ -1,4 +1,4 @@
-# <img src="docs/logo.svg" width="48" align="absmiddle" alt=""> plone.weaver
+# <img src="docs/logo.svg" width="60" align="absmiddle" alt=""> plone.weaver
 
 With `plone.weaver`, your add-on can change part of a [Plone](https://plone.org)
 Blicca (formerly Classic UI) page template without copying the whole file.
