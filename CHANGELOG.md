@@ -3,6 +3,9 @@
 ## 1.0.0a2 (unreleased)
 
 - Add MyST documentation with a listing tutorial and a reference for weave files, selectors, positions, attributes and derived views.
+- Plone starts faster with many patches: the startup checks compile each patched template once instead of twice and search each package for templates only once.
+- A conflict between patches from several weave files is logged once instead of once per file.
+- Wildcards in `inherit`, such as `my.shop:car*`, are an error. They used to select a template when only one matched.
 
 
 ## 1.0.0a1 (2026-12-27)

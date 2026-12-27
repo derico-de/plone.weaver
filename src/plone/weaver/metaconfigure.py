@@ -18,7 +18,7 @@ from zope.schema import TextLine
 
 from plone.weaver.engine import all_patches
 from plone.weaver.engine import changed_templates
-from plone.weaver.engine import cook_woven
+from plone.weaver.engine import check_woven
 from plone.weaver.engine import extensions
 from plone.weaver.engine import registered_patches
 from plone.weaver.engine import select_patches
@@ -54,12 +54,20 @@ def weave_directive(_context, file):
     root = _context.stack[0].context
     if not hasattr(root, "weaver_resolve_template"):
         root.weaver_resolve_template = cache(resolve_template)
+        root.weaver_checked_templates = set()
     _context.action(None, root.weaver_resolve_template.cache_clear)
+    _context.action(None, _template_files.cache_clear)
+    _context.action(None, root.weaver_checked_templates.clear)
     patches = read_weave_file(file, _context.resolve, root.weaver_resolve_template)
     for patch in patches:
         utility(_context, provides=IPatch, component=patch, name=patch.id)
         _context.action(None, check_patch, args=(patch,), order=CHECK_ORDER)
-    _context.action(None, warn_about_conflicts, args=(patches,), order=CHECK_ORDER + 1)
+    _context.action(
+        None,
+        warn_about_conflicts,
+        args=(patches, root.weaver_checked_templates),
+        order=CHECK_ORDER + 1,
+    )
 
 
 class IWeaverPageDirective(IPageDirective):
@@ -99,10 +107,15 @@ def resolve_template(inherit):
     return str(path.resolve()), f"{package}.{relative}"
 
 
+@cache
+def _template_files(folder):
+    return sorted(folder.rglob("*.pt"))
+
+
 def _find_template(folder, name, inherit):
     if (folder / name).is_file():
         return folder / name
-    found = sorted(folder.rglob(f"{name}.pt")) if name and "/" not in name else []
+    found = [path for path in _template_files(folder) if path.name == f"{name}.pt"]
     if len(found) == 1:
         return found[0]
     if found:
@@ -121,16 +134,13 @@ def check_patch(patch):
     names = (patch.id if patch.mode == "primary" else patch.template,)
     needed = _with_dependencies(patch, extensions(names))
     try:
-        program, _macros = cook_woven(
+        check_woven(
             names[0],
             text,
             select_patches(names, lambda candidate: candidate.id in needed),
             getEngine(),
             "text/html",
         )
-        # Zope compiles leniently: an invalid expression fails only when it is rendered.
-        program.template.strict = True
-        program.template.cook(program.template.body)
     except WeaveError:
         raise
     except Exception as error:
@@ -147,12 +157,16 @@ def _with_dependencies(patch, patches):
     return needed
 
 
-def warn_about_conflicts(patches):
+def warn_about_conflicts(patches, checked):
     """Log where patches, or patches and z3c.jbot overrides, do not fit together.
 
     Only a warning: they may belong to browser layers that no site combines.
+    Templates in ``checked`` are skipped, because several weave files can change one.
     """
     for template, override_name in changed_templates(patches):
+        if template in checked:
+            continue
+        checked.add(template)
         woven_patches = all_patches((template,))
         original = template_file(template)
         for path in [original, *override_files(override_name)]:
