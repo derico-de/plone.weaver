@@ -44,3 +44,6 @@ jobs:
 
       - name: Check formatting
         run: uvx ruff@0.16.6 format --check .
+
+      - name: Build MyST documentation
+        run: uv run --no-project --with-requirements docs/requirements.txt sphinx-build -nW docs build/docs
