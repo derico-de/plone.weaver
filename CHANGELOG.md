@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0a1 (unreleased)
+## 1.0.0a1 (2026-12-27)
 
 - Initial release.
 - `plone:weave` directive: patch page templates with XPath, limited to a browser layer and ordered with `depends`.
