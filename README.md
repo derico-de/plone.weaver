@@ -1,16 +1,22 @@
-# plone.weaver
+# <img src="docs/logo.svg" width="48" align="absmiddle" alt=""> plone.weaver
 
-With `plone.weaver`, your add-on can customize page templates in
-[Plone](https://plone.org) Blicca (formerly Classic UI) without overriding
-entire templates or shadowing the originals.
+With `plone.weaver`, your add-on can change part of a [Plone](https://plone.org)
+Blicca (formerly Classic UI) page template without copying the whole file.
 
-Suppose you want a divider below each item in a folder listing. If your
-theme uses Bootstrap, you can [add two CSS classes](#writing-a-patch) to
-the existing `<article>`: `border-bottom` draws the line and `pb-3` adds
-space above it. Your add-on ships only that change, so there’s no template
-copy to keep in sync when you upgrade Plone.
+Suppose your theme [adds a divider](#writing-a-patch) below each item in a
+folder listing. Another add-on adds the publication date. Both can patch the
+same template without one overriding the other.
 
-`plone.weaver` applies patches to the template source before Zope compiles it.
+![Plone supplies the linked titles. The theme adds a divider and another add-on adds a publication date to each item.](docs/listing.svg)
+
+`plone.weaver` applies both patches to the template source before Zope
+compiles it. Each add-on ships only its own change. For the divider, a
+Bootstrap theme just adds `border-bottom` and `pb-3` to the existing `<article>`.
+
+**What happens when you upgrade Plone?** If Plone fixes a link in the listing,
+you get the fix without merging it into a local copy. If the element your
+patch targets disappears, Plone reports the patch ID and file at startup.
+
 This approach is inspired by template inheritance in Odoo’s QWeb.
 
 ## Features
