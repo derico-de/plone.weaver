@@ -305,6 +305,99 @@ def test_override_repairs_a_broken_patch(load, skip_broken, broken):
     assert not reported_problems()
 
 
+def test_id_used_in_two_weave_files_is_reported(load, skip_broken, tmp_path):
+    load(templates(record("a")), templates(record("a", AFTER.format("second")), record("b")))
+    assert applied() == ["a", "b"]
+    assert "second" not in woven(CART_PATH)
+    assert str(tmp_path / "1.xml") in errors()["a"]
+    assert f"already used in {tmp_path / '0.xml'}" in errors()["a"]
+
+
+def test_readable_patch_is_preferred_to_a_broken_one_with_its_id(load, skip_broken):
+    load(templates(record("a", "")), templates(record("a")))
+    assert applied() == ["a"]
+    assert "there is no <xpath> element" in errors()["a"]
+
+
+@pytest.fixture
+def load_files(component_registry, tmp_path):
+    """Load ZCML files that include each other. A weave file adds its own name to the cart."""
+
+    def load_files(**files):
+        for name, directives in files.items():
+            (tmp_path / f"{name}.xml").write_text(templates(record("a", AFTER.format(name))))
+            weave_file = f'<plone:weave file="{tmp_path / name}.xml" />'
+            (tmp_path / f"{name}.zcml").write_text(
+                '<configure xmlns="http://namespaces.zope.org/zope"'
+                ' xmlns:plone="http://namespaces.plone.org/plone">'
+                f"{directives.replace('WEAVE', weave_file)}</configure>"
+            )
+        context = xmlconfig.string(
+            '<configure xmlns="http://namespaces.zope.org/zope">'
+            '<include package="plone.weaver" file="meta.zcml" /></configure>'
+        )
+        xmlconfig.file(str(tmp_path / "site.zcml"), context=context)
+        return re.findall("<b>(.*?)</b>", woven(CART_PATH))
+
+    return load_files
+
+
+INCLUDE_ADDONS = '<include file="one.zcml" /><include file="two.zcml" />'
+OVERRIDE_ADDONS = '<includeOverrides file="one.zcml" /><includeOverrides file="two.zcml" />'
+
+
+@pytest.mark.parametrize(
+    "files, used, conflicts",
+    [
+        ({"site": INCLUDE_ADDONS, "one": "WEAVE", "two": "WEAVE"}, "one", True),
+        ({"site": f"{INCLUDE_ADDONS} WEAVE", "one": "WEAVE", "two": "WEAVE"}, "site", False),
+        ({"site": OVERRIDE_ADDONS, "one": "WEAVE", "two": "WEAVE"}, "one", True),
+        (
+            {
+                "site": '<include file="one.zcml" /><includeOverrides file="two.zcml" />',
+                "one": "WEAVE",
+                "two": "WEAVE",
+            },
+            "two",
+            False,
+        ),
+        (
+            {
+                "site": '<includeOverrides file="one.zcml" />',
+                "one": '<include file="two.zcml" /> WEAVE',
+                "two": "WEAVE",
+            },
+            "one",
+            False,
+        ),
+        (
+            {"site": 'WEAVE <includeOverrides file="one.zcml" />', "one": "WEAVE"},
+            "site",
+            True,
+        ),
+    ],
+)
+def test_same_id_is_resolved_like_zcml_does(load_files, monkeypatch, files, used, conflicts):
+    monkeypatch.setenv("PLONE_WEAVER_SKIP_BROKEN", "true")
+    assert load_files(**files) == [used]
+    assert bool(reported_problems()) == conflicts
+
+    monkeypatch.delenv("PLONE_WEAVER_SKIP_BROKEN")
+    if conflicts:
+        with pytest.raises(ConfigurationConflictError):
+            load_files(**files)
+    else:
+        assert load_files(**files) == [used]
+
+
+def test_page_with_an_attribute_is_skipped(load, skip_broken):
+    page = (
+        '<plone:weaverPage name="cart" template="a" attribute="index" permission="zope.Public" />'
+    )
+    load(templates(record("a", mode="primary")), zcml=page)
+    assert "Attribute and template cannot be used together" in errors()["cart"]
+
+
 def test_patches_without_errors_are_not_reported(load, skip_broken, caplog):
     load(templates(record("a"), record("b", depends="a")))
     assert applied() == ["a", "b"]
