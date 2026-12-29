@@ -35,12 +35,14 @@ You can also set it for a single start in the shell with `export PLONE_WEAVER_SK
 Weaver then leaves out each patch that has an error, along with the patches and derived templates that need it.
 All other patches still apply.
 If a weave file can't be parsed at all, Weaver leaves out the whole file.
+If two weave files use the same patch ID and neither overrides the other, Weaver keeps the patch that is loaded first.
 Pages whose derived template is missing show an error when opened.
 
 Weaver logs each error and lists it at the top of `@@weaver-overview`.
 Fix the errors and restart Plone to apply the patches.
 
-Other ZCML errors still stop the startup, including the same patch ID in two weave files that don't override each other.
+The option covers weave files and the patches in them.
+Other ZCML errors still stop the startup, such as an unknown directive, a missing permission or two pages with the same name.
 The option doesn't change how patches combine on a site, so the conflicts described below can still break a page.
 
 ## Plone starts but logs a conflict

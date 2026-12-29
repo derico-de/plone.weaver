@@ -17,6 +17,8 @@ from zope.configuration.fields import Path as PathField
 from zope.interface import Interface
 from zope.schema import TextLine
 
+from plone.weaver.claims import Claim
+from plone.weaver.claims import register_claims
 from plone.weaver.engine import all_patches
 from plone.weaver.engine import changed_templates
 from plone.weaver.engine import check_woven
@@ -60,16 +62,18 @@ def weave_directive(_context, file):
     if not hasattr(root, "weaver_resolve_template"):
         root.weaver_resolve_template = cache(resolve_template)
         root.weaver_checked_templates = set()
+        root.weaver_claims = []
     _context.action(None, root.weaver_resolve_template.cache_clear)
     _context.action(None, _template_files.cache_clear)
     _context.action(None, root.weaver_checked_templates.clear)
     if skip_broken():
-        patches = _read_usable_patches(_context, file, root.weaver_resolve_template)
+        patches = _claim_patches(_context, file, root)
         _context.action(None, skip_unmet_depends, args=(patches,), order=CHECK_ORDER - 1)
     else:
         patches = read_weave_file(file, _context.resolve, root.weaver_resolve_template)
+        for patch in patches:
+            utility(_context, provides=IPatch, component=patch, name=patch.id)
     for patch in patches:
-        utility(_context, provides=IPatch, component=patch, name=patch.id)
         _context.action(None, check_or_skip_patch, args=(patch,), order=CHECK_ORDER)
     _context.action(
         None,
@@ -79,29 +83,27 @@ def weave_directive(_context, file):
     )
 
 
-def _read_usable_patches(_context, file, resolve_template):
-    """Return the patches of a weave file that can be registered, and report the others."""
+def _claim_patches(_context, file, root):
+    """Return the readable patches of a weave file, and claim the ids of all its patches."""
     problems = []
 
     def skip(patch_id, error):
         problems.append(Problem(patch_id, str(file), error))
 
-    usable = {}
+    patches = []
     try:
-        for patch in read_weave_file(file, _context.resolve, resolve_template, skip):
-            if patch.id in usable:
-                skip(patch.id, f"{file}: template {patch.id}: the id is used more than once")
-            usable.setdefault(patch.id, patch)
+        patches = read_weave_file(file, _context.resolve, root.weaver_resolve_template, skip)
     except (OSError, ValueError) as error:
         skip("", str(error))
 
-    claimed = {"", *usable}
-    for problem in problems:
-        # Like a patch, so an overrides.zcml can replace the broken one.
-        discriminator = None if problem.id in claimed else ("utility", IPatch, problem.id)
-        claimed.add(problem.id)
-        _context.action(discriminator, report, args=(problem,))
-    return list(usable.values())
+    _context.action(None, register_claims, args=(root.weaver_claims,))
+    action = _context.actions[-1]
+    for entry in [*patches, *problems]:
+        if entry.id:
+            root.weaver_claims.append(Claim(entry, _context.includepath, action))
+        else:
+            _context.action(None, report, args=(entry,))
+    return patches
 
 
 class IWeaverPageDirective(IPageDirective):
@@ -112,7 +114,12 @@ class IWeaverPageDirective(IPageDirective):
 
 def weaver_page(_context, name, template, class_=None, attribute="__call__", **options):
     if attribute != "__call__":
-        raise ConfigurationError("Attribute and template cannot be used together.")
+        error = "Attribute and template cannot be used together."
+        if not skip_broken():
+            raise ConfigurationError(error)
+        problem = Problem(name, _context.info.file, f"Page {name} ({_context.info.file}): {error}")
+        _context.action(None, report, args=(problem,))
+        return
     # After the patches, because one of them can be skipped.
     _context.action(None, check_page, args=(name, template, _context.info), order=CHECK_ORDER + 1)
 
