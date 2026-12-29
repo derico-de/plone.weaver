@@ -19,6 +19,30 @@ Weaver compiles each patch against the original file with the necessary primary 
 This catches syntax errors even for patches on inactive layers.
 It can't check whether a variable will exist when a view renders.
 
+## Start Plone without the broken patches
+
+By default, an error in a patch stops the startup, so a broken page can't reach production unnoticed.
+To keep the site running while you fix the patch, set `PLONE_WEAVER_SKIP_BROKEN` to `true` in `zope.conf` and restart Plone:
+
+```
+<environment>
+    PLONE_WEAVER_SKIP_BROKEN true
+</environment>
+```
+
+You can also set it for a single start in the shell with `export PLONE_WEAVER_SKIP_BROKEN=true`.
+
+Weaver then leaves out each patch that has an error, along with the patches and derived templates that need it.
+All other patches still apply.
+If a weave file can't be parsed at all, Weaver leaves out the whole file.
+Pages whose derived template is missing show an error when opened.
+
+Weaver logs each error and lists it at the top of `@@weaver-overview`.
+Fix the errors and restart Plone to apply the patches.
+
+Other ZCML errors still stop the startup, including the same patch ID in two weave files that don't override each other.
+The option doesn't change how patches combine on a site, so the conflicts described below can still break a page.
+
 ## Plone starts but logs a conflict
 
 `Not all patches for … fit together` means a combination failed, not necessarily that your site uses it.

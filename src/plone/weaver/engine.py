@@ -59,7 +59,16 @@ def template_file(template):
 
 
 def extensions(names):
-    """Return the patches that change a template, in the order they apply.
+    """Return the patches that change a template, in the order they apply."""
+    ordered, stuck = sort_extensions(names)
+    if stuck:
+        ids = ", ".join(patch.id for patch in stuck)
+        raise WeaveError(f"Patches with missing or circular depends for {names[0]}: {ids}")
+    return ordered
+
+
+def sort_extensions(names):
+    """Return the ordered patches of a template, and those with missing or circular depends.
 
     A patch comes after the ones it depends on. Otherwise the id decides, so
     the order does not change with the order in which add-ons are loaded.
@@ -78,11 +87,10 @@ def extensions(names):
         done = {patch.id for patch in ordered}
         ready = next((patch for patch in remaining if done.issuperset(patch.depends)), None)
         if ready is None:
-            stuck = ", ".join(patch.id for patch in remaining)
-            raise WeaveError(f"Patches with missing or circular depends for {names[0]}: {stuck}")
+            break
         remaining.remove(ready)
         ordered.append(ready)
-    return ordered
+    return ordered, remaining
 
 
 def select_patches(names, is_wanted):

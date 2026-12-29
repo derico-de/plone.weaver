@@ -16,6 +16,8 @@ Bootstrap theme just adds `border-bottom` and `pb-3` to the existing `<article>`
 **What happens when you upgrade Plone?** If Plone fixes a link in the listing,
 you get the fix without merging it into a local copy. If the element your
 patch targets disappears, Plone reports the patch ID and file at startup.
+You can also [start Plone without the broken patches](docs/how-to-guides/troubleshooting.md#start-plone-without-the-broken-patches)
+while you fix them.
 
 This approach is inspired by template inheritance in Odoo’s QWeb.
 

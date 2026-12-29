@@ -12,17 +12,27 @@
     body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 75rem; padding: 0 1rem; }
     table { border-collapse: collapse; width: 100%; }
     th, td { border-bottom: 1px solid #ccc; padding: .4rem .8rem .4rem 0; text-align: left; vertical-align: top; }
-    h2, td { overflow-wrap: anywhere; }
+    h2, li, td { overflow-wrap: anywhere; }
     h2 { font-size: 1.1rem; margin-top: 2rem; }
     pre { background: #f5f5f5; overflow-x: auto; padding: 1rem; }
     pre span { color: #595959; display: inline-block; margin-right: 1rem; min-width: 2.5rem; text-align: right; user-select: none; }
   </style>
 </head>
 <body tal:define="templates python:list(view.templates());
-                  woven python:view.woven()">
+                  woven python:view.woven();
+                  problems python:view.problems()">
   <main>
     <h1 i18n:translate="">Patched templates</h1>
-    <p tal:condition="not:templates" i18n:translate="">No add-on patches a template.</p>
+
+    <section id="problems" role="alert" tal:condition="problems">
+      <h2 i18n:translate="">Skipped because of errors</h2>
+      <p i18n:translate="">Plone runs without these patches. Fix the errors and restart Plone.</p>
+      <ul>
+        <li tal:repeat="problem problems">${problem/error}</li>
+      </ul>
+    </section>
+
+    <p tal:condition="python:not templates and not problems" i18n:translate="">No add-on patches a template.</p>
 
     <section tal:repeat="template templates">
       <h2>${template/name}</h2>

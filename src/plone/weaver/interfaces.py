@@ -17,5 +17,13 @@ class IPatch(Interface):
     file = Attribute("Path of the weave file the patch comes from")
 
 
+class IProblem(Interface):
+    """An error in a patch, a weave file or a page that Plone started without."""
+
+    id = Attribute("Id of the patch or name of the page, empty for a whole weave file")
+    file = Attribute("Path of the weave file or ZCML file with the error")
+    error = Attribute("The error message")
+
+
 class WeaveError(ValueError):
     """A patch is written wrongly or does not fit the template it patches."""

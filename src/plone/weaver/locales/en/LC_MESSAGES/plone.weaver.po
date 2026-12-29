@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: plone.weaver\n"
-"POT-Creation-Date: 2026-12-24 20:32+0000\n"
+"POT-Creation-Date: 2026-12-29 12:45+0000\n"
 "PO-Revision-Date: 2026-12-24\n"
 "Last-Translator: Maik Derstappen <md@derico.de>\n"
 "Language-Team: Plone <dev@plone.org>\n"
@@ -14,27 +14,27 @@ msgstr ""
 "Preferred-Encodings: utf-8 latin1\n"
 "Domain: plone.weaver\n"
 
-#: ../views/weaver_overview.pt:37
+#: ../views/weaver_overview.pt:47
 msgid "Active on this site"
 msgstr ""
 
-#: ../views/weaver_overview.pt:35
+#: ../views/weaver_overview.pt:45
 msgid "Browser layer"
 msgstr ""
 
-#: ../views/weaver_overview.pt:29
+#: ../views/weaver_overview.pt:39
 msgid "Derived from"
 msgstr ""
 
-#: ../views/weaver_overview.pt:36
+#: ../views/weaver_overview.pt:46
 msgid "File"
 msgstr ""
 
-#: ../views/weaver_overview.pt:25
+#: ../views/weaver_overview.pt:35
 msgid "No add-on patches a template."
 msgstr ""
 
-#: ../views/weaver_overview.pt:34
+#: ../views/weaver_overview.pt:44
 msgid "Patch"
 msgstr ""
 
@@ -42,26 +42,34 @@ msgstr ""
 msgid "Patched templates"
 msgstr ""
 
-#: ../views/weaver_overview.pt:30
+#: ../views/weaver_overview.pt:29
+msgid "Plone runs without these patches. Fix the errors and restart Plone."
+msgstr ""
+
+#: ../views/weaver_overview.pt:40
 msgid "Replaced on this site by z3c.jbot with"
 msgstr ""
 
-#: ../views/weaver_overview.pt:56
+#: ../views/weaver_overview.pt:66
 msgid "Show the woven source"
 msgstr ""
 
-#: ../views/weaver_overview.pt:61
+#: ../views/weaver_overview.pt:28
+msgid "Skipped because of errors"
+msgstr ""
+
+#: ../views/weaver_overview.pt:71
 msgid "Woven source"
 msgstr ""
 
-#: ../views/weaver_overview.pt:45
+#: ../views/weaver_overview.pt:55
 msgid "every site"
 msgstr ""
 
-#: ../views/weaver_overview.pt:50
+#: ../views/weaver_overview.pt:60
 msgid "no"
 msgstr ""
 
-#: ../views/weaver_overview.pt:49
+#: ../views/weaver_overview.pt:59
 msgid "yes"
 msgstr ""
