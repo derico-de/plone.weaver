@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0a3 (unreleased)
+
+
+- Nothing changed yet.
+
+
 ## 1.0.0a2 (2026-12-29)
 
 - Add MyST documentation with a listing tutorial and a reference for weave files, selectors, positions, attributes and derived views.
