@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0a2 (unreleased)
+## 1.0.0a2 (2026-12-29)
 
 - Add MyST documentation with a listing tutorial and a reference for weave files, selectors, positions, attributes and derived views.
 - Plone starts faster with many patches: the startup checks compile each patched template once instead of twice and search each package for templates only once.

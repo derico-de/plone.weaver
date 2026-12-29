@@ -1,6 +1,6 @@
 [project]
 name = "plone.weaver"
-version = "1.0.0a2.dev0"
+version = "1.0.0a2"
 description = "Patch Plone page templates from add-ons, with XPath instead of copies"
 readme = "README.md"
 requires-python = ">=3.11"
