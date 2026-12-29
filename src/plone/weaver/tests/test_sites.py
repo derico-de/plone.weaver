@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 import pytest
 import transaction
+from zope.component import getGlobalSiteManager
 from zope.component import getUtility
 from zope.pagetemplate.interfaces import IPageTemplateEngine
 
@@ -13,7 +14,9 @@ from plone.browserlayer.utils import register_layer
 from plone.browserlayer.utils import unregister_layer
 from plone.testing.zope import Browser
 from plone.weaver.engine import WeavingProgram
+from plone.weaver.interfaces import IProblem
 from plone.weaver.metaconfigure import resolve_template
+from plone.weaver.problems import Problem
 from plone.weaver.tests.addon.interfaces import IShopLayer
 
 
@@ -103,6 +106,19 @@ class TestOverview:
         manager.open(f"{portal.absolute_url()}/@@weaver-overview?{query}")
         assert "&lt;!--! shop.basket --&gt;" in manager.contents
         assert "theme-footer" not in manager.contents
+
+    def test_shows_the_skipped_patches(self, portal, manager):
+        manager.open(f"{portal.absolute_url()}/@@weaver-overview")
+        assert 'id="problems"' not in manager.contents
+
+        problem = Problem("shop.broken", "shop.xml", "shop.broken needs <xpath>")
+        registry = getGlobalSiteManager()
+        registry.registerUtility(problem, IProblem, name="broken")
+        try:
+            manager.open(f"{portal.absolute_url()}/@@weaver-overview")
+        finally:
+            registry.unregisterUtility(problem, IProblem, name="broken")
+        assert "<li>shop.broken needs &lt;xpath&gt;</li>" in manager.contents
 
     def test_shows_no_other_file(self, portal, manager):
         query = urlencode({"template": "/etc/passwd"})

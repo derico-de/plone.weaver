@@ -14,6 +14,7 @@ from plone.weaver.engine import weave
 from plone.weaver.interfaces import WeaveError
 from plone.weaver.jbot import active_override
 from plone.weaver.patch import read_template
+from plone.weaver.problems import reported_problems
 
 
 class WeaverOverview(BrowserView):
@@ -51,6 +52,9 @@ class WeaverOverview(BrowserView):
                     for patch in [*([derived] if derived else []), *extensions((template,))]
                 ],
             }
+
+    def problems(self):
+        return reported_problems()
 
     def woven(self):
         """Return the woven source of the requested template as numbered lines."""

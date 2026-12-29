@@ -3,7 +3,7 @@
 ## 1.0.0a3 (unreleased)
 
 
-- Nothing changed yet.
+- Set `PLONE_WEAVER_SKIP_BROKEN=true` to start Plone without the patches that have errors, instead of not at all. The log and `@@weaver-overview` list what was skipped and why.
 
 
 ## 1.0.0a2 (2026-12-29)

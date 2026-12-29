@@ -8,6 +8,7 @@ from pathlib import Path
 
 from chameleon.utils import read_bytes
 from lxml import etree
+from zope.configuration.exceptions import ConfigurationError
 from zope.interface import implementer
 
 from plone.weaver.interfaces import IPatch
@@ -142,17 +143,27 @@ def read_template(path):
     return read_bytes(Path(path).read_bytes(), "utf-8")[0]
 
 
-def read_weave_file(path, resolve_layer, resolve_template):
-    """Return the patches a weave file declares."""
+def read_weave_file(path, resolve_layer, resolve_template, skip=None):
+    """Return the patches a weave file declares.
+
+    ``skip`` receives the id and the error of each patch that cannot be read.
+    Without it, the first error is raised.
+    """
     text = read_template(path)
     try:
         roots = TemplateSource(text).children
         if len(roots) != 1 or roots[0].name != "templates":
             raise WeaveError("the root element has to be <templates>")
-        return [
-            _read_patch(element, text, path, resolve_layer, resolve_template)
-            for element in _children(roots[0], "template")
-        ]
+        patches = []
+        for element in list(_children(roots[0], "template")):
+            try:
+                patches.append(_read_patch(element, text, path, resolve_layer, resolve_template))
+            except (WeaveError, ConfigurationError) as error:
+                if skip is None:
+                    raise
+                patch_id = element.attributes.get("id")
+                skip(patch_id.value if patch_id else "", f"{path}: {error}")
+        return patches
     except WeaveError as error:
         raise WeaveError(f"{path}: {error}") from error
 

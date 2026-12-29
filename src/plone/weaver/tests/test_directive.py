@@ -23,11 +23,13 @@ from plone.weaver.engine import weave
 from plone.weaver.interfaces import IPatch
 from plone.weaver.metaconfigure import resolve_template
 from plone.weaver.patch import read_template
+from plone.weaver.problems import reported_problems
 from plone.weaver.tests.addon.interfaces import IThemeLayer
 
 
 CART = "plone.weaver.tests.addon:cart"
 CART_PATH, CART_OVERRIDE = resolve_template(CART)
+MISSING_TARGET = '<xpath expr="//nothing" position="replace"></xpath>'
 AFTER = '<xpath expr="//div[@id=\'cart\']" position="inside"><b>{}</b></xpath>'
 
 
@@ -138,80 +140,175 @@ def test_css_selector_in_place_of_xpath(load):
     assert re.search("</ul><!--! a --><b>css</b>", woven(CART_PATH))
 
 
-@pytest.mark.parametrize(
-    "content, message",
-    [
-        ("<p></p>", "root element has to be <templates>"),
-        ("<templates><p></p></templates>", "<p> is not allowed here"),
-        (templates('<template id="a"></template>'), "<template> needs inherit"),
-        (templates(record("a b")), "is not a dotted name"),
-        (templates(record("a", "")), "there is no <xpath> element"),
-        (templates(record("a", position="top")), "does not know position"),
-        (templates(record("a", mode="copy")), "mode 'copy' is not one of extension, primary"),
-        (templates(record("a", mode="primary", depends="b")), "no meaning with mode primary"),
-        (templates(record("a", inherit="b")), "no template with mode primary and the id 'b'"),
-        (
-            templates(record("a", inherit="b"), record("b")),
-            "no template with mode primary and the id 'b'",
+MISTAKES = [
+    ("<p></p>", "root element has to be <templates>"),
+    ("<templates><p></p></templates>", "<p> is not allowed here"),
+    (templates('<template id="a"></template>'), "<template> needs inherit"),
+    (templates(record("a b")), "is not a dotted name"),
+    (templates(record("a", "")), "there is no <xpath> element"),
+    (templates(record("a", position="top")), "does not know position"),
+    (templates(record("a", mode="copy")), "mode 'copy' is not one of extension, primary"),
+    (templates(record("a", mode="primary", depends="b")), "no meaning with mode primary"),
+    (templates(record("a", inherit="b")), "no template with mode primary and the id 'b'"),
+    (
+        templates(record("a", inherit="b"), record("b")),
+        "no template with mode primary and the id 'b'",
+    ),
+    (
+        templates(
+            record("a", inherit="b", mode="primary"), record("b", inherit="a", mode="primary")
         ),
-        (
-            templates(
-                record("a", inherit="b", mode="primary"), record("b", inherit="a", mode="primary")
-            ),
-            "inherit from each other: [ab], [ab]",
+        "inherit from each other: [ab], [ab]",
+    ),
+    (templates(record("a", '<xpath expr="//p"></xpath>')), "<xpath> needs position"),
+    (templates(record("a", '<xpath expr="//p" position="top"></xpath>')), "'top' is not one"),
+    (templates(record("a", '<xpath position="after"></xpath>')), "either expr or css:expr"),
+    (
+        templates(record("a", '<xpath expr="//p" css:expr="p" position="after"></xpath>')),
+        "either expr or css:expr",
+    ),
+    (
+        templates(record("a", '<xpath expr="//p" position="attributes"></xpath>')),
+        "there is no <attribute>",
+    ),
+    (
+        templates(record("a", '<xpath expr="//div" position="after"><p>x</xpath>')),
+        "<p> has no closing tag",
+    ),
+    (templates(record("a", inherit="no.such.package:x")), "no package 'no.such.package'"),
+    (templates(record("a", inherit="plone.weaver:nothing")), "no such template"),
+    (templates(record("a", inherit="plone.weaver.tests.addon:car*")), "no such template"),
+    (
+        templates(record("a", inherit="plone.weaver.tests.addon:twice")),
+        "ambiguous, use one of .*templates/other/twice.pt, .*templates/twice.pt",
+    ),
+    (templates(record("a", depends="missing")), "missing or circular depends.*: a"),
+    (
+        templates(record("a", depends="b"), record("b", depends="a")),
+        "missing or circular depends.*: a, b",
+    ),
+    (
+        templates(record("a", '<xpath expr="//div[@id=\'gone\']" position="replace"></xpath>')),
+        "Patch a .*0.xml.* does not fit .*cart.pt.*matches 0 elements.*@id='cart'",
+    ),
+    (
+        templates(
+            record(
+                "a",
+                '<xpath expr="//ul" position="after"><p tal:content="python:1 +"></p></xpath>',
+            )
         ),
-        (templates(record("a", '<xpath expr="//p"></xpath>')), "<xpath> needs position"),
-        (templates(record("a", '<xpath expr="//p" position="top"></xpath>')), "'top' is not one"),
-        (templates(record("a", '<xpath position="after"></xpath>')), "either expr or css:expr"),
-        (
-            templates(record("a", '<xpath expr="//p" css:expr="p" position="after"></xpath>')),
-            "either expr or css:expr",
+        "Patch a .*0.xml.* makes .*cart.pt invalid",
+    ),
+    (
+        templates(
+            record("a", '<xpath expr="//ul" position="after"><p tal:repeat="x"></p></xpath>')
         ),
-        (
-            templates(record("a", '<xpath expr="//p" position="attributes"></xpath>')),
-            "there is no <attribute>",
-        ),
-        (
-            templates(record("a", '<xpath expr="//div" position="after"><p>x</xpath>')),
-            "<p> has no closing tag",
-        ),
-        (templates(record("a", inherit="no.such.package:x")), "no package 'no.such.package'"),
-        (templates(record("a", inherit="plone.weaver:nothing")), "no such template"),
-        (templates(record("a", inherit="plone.weaver.tests.addon:car*")), "no such template"),
-        (
-            templates(record("a", inherit="plone.weaver.tests.addon:twice")),
-            "ambiguous, use one of .*templates/other/twice.pt, .*templates/twice.pt",
-        ),
-        (templates(record("a", depends="missing")), "missing or circular depends.*: a"),
-        (
-            templates(record("a", depends="b"), record("b", depends="a")),
-            "missing or circular depends.*: a, b",
-        ),
-        (
-            templates(record("a", '<xpath expr="//div[@id=\'gone\']" position="replace"></xpath>')),
-            "Patch a .*0.xml.* does not fit .*cart.pt.*matches 0 elements.*@id='cart'",
-        ),
-        (
-            templates(
-                record(
-                    "a",
-                    '<xpath expr="//ul" position="after"><p tal:content="python:1 +"></p></xpath>',
-                )
-            ),
-            "Patch a .*0.xml.* makes .*cart.pt invalid",
-        ),
-        (
-            templates(
-                record("a", '<xpath expr="//ul" position="after"><p tal:repeat="x"></p></xpath>')
-            ),
-            "Patch a .*0.xml.* makes .*cart.pt invalid",
-        ),
-        (templates(record("a"), record("a")), "Conflicting configuration actions|conflict"),
-    ],
-)
+        "Patch a .*0.xml.* makes .*cart.pt invalid",
+    ),
+    (templates(record("a"), record("a")), "Conflicting configuration actions|conflict"),
+]
+
+
+@pytest.mark.parametrize("content, message", MISTAKES)
 def test_mistakes_stop_the_startup(load, content, message):
     with pytest.raises(Exception, match=f"(?s){message}"):
         load(content)
+
+
+@pytest.fixture
+def skip_broken(monkeypatch):
+    monkeypatch.setenv("PLONE_WEAVER_SKIP_BROKEN", "true")
+
+
+def errors():
+    return {problem.id: problem.error for problem in reported_problems()}
+
+
+@pytest.mark.parametrize("content", [content for content, _message in MISTAKES])
+def test_mistakes_are_skipped_on_request(load, skip_broken, caplog, content):
+    load(content, templates(record("healthy")))
+    assert "<b>healthy</b>" in woven(CART_PATH)
+    assert errors()
+    assert all(error in caplog.text for error in errors().values())
+
+
+@pytest.mark.parametrize("value", ["", "0", "false"])
+def test_option_can_be_switched_off(load, monkeypatch, value):
+    monkeypatch.setenv("PLONE_WEAVER_SKIP_BROKEN", value)
+    with pytest.raises(ConfigurationExecutionError):
+        load(templates(record("a", MISSING_TARGET)))
+
+
+def test_missing_weave_file_is_skipped(load, skip_broken, tmp_path):
+    missing = tmp_path / "missing.xml"
+    load(templates(record("healthy")), zcml=f'<plone:weave file="{missing}" />')
+    assert applied() == ["healthy"]
+    assert str(missing) in errors()[""]
+
+
+def test_missing_layer_is_skipped(load, skip_broken):
+    load(templates(record("a", layer="plone.weaver.interfaces.INothing"), record("healthy")))
+    assert applied() == ["healthy"]
+    assert "INothing" in errors()["a"]
+
+
+def test_other_patches_of_the_same_weave_file_stay(load, skip_broken):
+    unreadable = '<xpath expr="//ul"></xpath>'
+    load(templates(record("a", unreadable), record("b", MISSING_TARGET), record("c")))
+    assert applied() == ["c"]
+    assert "<xpath> needs position" in errors()["a"]
+    assert "matches 0 elements" in errors()["b"]
+
+
+def test_first_patch_with_an_id_is_kept(load, skip_broken):
+    load(templates(record("a"), record("a", AFTER.format("second")), record("a", "")))
+    assert "<b>a</b>" in woven(CART_PATH)
+    assert "second" not in woven(CART_PATH)
+    assert len(reported_problems()) == 2
+
+
+@pytest.mark.parametrize("order", [("base", "a.needs.base"), ("a.needs.base", "base")])
+def test_patches_that_need_a_broken_patch_are_skipped(load, skip_broken, order):
+    records = {
+        "base": record("base", MISSING_TARGET),
+        "a.needs.base": record("a.needs.base", depends="base"),
+    }
+    load(templates(*(records[patch_id] for patch_id in order), record("healthy")))
+    assert applied() == ["healthy"]
+    assert set(errors()) == {"base", "a.needs.base"}
+
+
+def test_missing_dependency_is_named(load, skip_broken):
+    load(templates(record("a", depends="gone"), record("healthy")))
+    assert "missing or circular depends: gone" in errors()["a"]
+
+
+def test_derived_templates_and_pages_of_a_broken_patch_are_reported(load, skip_broken):
+    load(
+        templates(
+            record("cards", MISSING_TARGET, mode="primary"),
+            record("cards.more", inherit="cards", mode="primary"),
+            record("cards.extension", inherit="cards.more"),
+            record("healthy"),
+        ),
+        zcml='<plone:weaverPage name="cart" template="cards" permission="zope.Public" />',
+    )
+    assert applied() == ["healthy"]
+    assert set(errors()) == {"cards", "cards.more", "cards.extension", "cart"}
+
+
+@pytest.mark.parametrize("broken", [MISSING_TARGET, ""])
+def test_override_repairs_a_broken_patch(load, skip_broken, broken):
+    load(templates(record("a", broken)), overrides=templates(record("a", AFTER.format("new"))))
+    assert "<b>new</b>" in woven(CART_PATH)
+    assert not reported_problems()
+
+
+def test_patches_without_errors_are_not_reported(load, skip_broken, caplog):
+    load(templates(record("a"), record("b", depends="a")))
+    assert applied() == ["a", "b"]
+    assert not caplog.records
 
 
 def test_patches_that_exclude_each_other_are_only_a_warning(load, caplog):
