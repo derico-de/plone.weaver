@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0a3 (unreleased)
+## 1.0.0a3 (2026-12-29)
 
 
 - Set `PLONE_WEAVER_SKIP_BROKEN=true` to start Plone without the patches that have errors, instead of not at all. Of several patches with the same id, the first one is kept. The log and `@@weaver-overview` list what was skipped and why.
